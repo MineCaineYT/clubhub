@@ -16,5 +16,3 @@
 .directory-visibility button{margin-top:9px}
 @media(max-width:840px){.top nav{gap:6px;justify-content:space-between}.top nav button{font-size:clamp(11px,3.3vw,14px)}.top nav button svg{display:none}}
 @media(max-width:490px){.student-query{flex-direction:column}}
-.ch-form label.directory-choice{display:flex;align-items:flex-start;gap:10px;line-height:1.5;font-weight:400;font-size:14px}
-.ch-form .directory-choice input{flex:none;width:19px;height:19px;margin:2px 0 0;padding:0;accent-color:var(--accent)}

@@ -70,8 +70,8 @@ const clubDB = (() => {
         throw e
       }finally{pending=false}
     },
-    directory(full_name) {return rpc('directory',{full_name})},
-    apply(params) {return rpc('submit',params)},
+    directory(full_name,codes) {return rpc('family',{full_name,codes})},
+    apply(params) {return rpc('apply',params)},
     statuses(codes) {return rpc('status',{codes})},
     async adminUpdates() {
       if(!key || pending)return null
