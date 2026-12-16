@@ -70,6 +70,7 @@ const clubDB = (() => {
         throw e
       }finally{pending=false}
     },
+    teacherContact(target) {return rpc('teacher_contact',{target})},
     roster(target) {return rpc('roster',{target})},
     apply(params) { return rpc('submit',{...params,publish:true}) },
     statuses(codes) {return rpc('status',{codes})},
