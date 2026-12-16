@@ -1,0 +1,107 @@
+import {useState,useRef} from "react";
+import {Plus, Pencil, Trash2, Archive, Undo2, ImagePlus, ArrowLeft} from "lucide-react";
+import {days,dayList} from "../lib/clubs";
+
+const blank={id:null,title:{ru:"",ky:""},room:{ru:"",ky:""},description:{ru:"",ky:""},teacher:"",category:"sport",days:0,start:"15:00",end:"16:00",capacity:12};
+async function compress(file){
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)throw Error()
+ const img=await createImageBitmap(file)
+ try{
+  const canvas=document.createElement('canvas')
+  const factor=Math.min(1,1280/img.width,960/img.height)
+  canvas.width=Math.max(1,Math.round(img.width*factor))
+  canvas.height=Math.max(1,Math.round(img.height*factor))
+  const ctx=canvas.getContext('2d')
+  ctx.drawImage(img,0,0,canvas.width,canvas.height)
+  for(const q of [.87,.75,.6,.45,.3]){
+   const src=canvas.toDataURL("image/webp",q)
+   if(src.startsWith("data:image/webp;base64,")&&src.length<555000)return src.split(',')[1]
+  }
+  throw Error()
+ }finally{img.close()}
+}
+export default function Courses({ui}){
+ const {state,t,lang}=ui
+ const [draft,edit]=useState(null),[archive,filter]=useState(false),[busy,lock]=useState(false)
+ const [image,preview]=useState(null),[error,fail]=useState(''),[success,notify]=useState('')
+ const top=useRef(null)
+ const Cover=globalThis.ClubCover
+ const rows=state.clubs.filter(c=>!!c.archived===archive)
+ const categories={sport:t('Спорт','Спорт'),strategy:t('Интеллект','Интеллект'),language:t('Языки','Тилдер')}
+ function open(c){
+  edit(c);preview(null);fail('');notify('')
+  requestAnimationFrame(()=>top.current?.scrollIntoView({block:'start'}))
+ }
+ const messages={
+  invalid:t('Заполни поля, выбери дни и проверь время.','Талааларды толтуруп, күндөрдү жана убакытты текшер.'),
+  photo:t('Выбери JPG, PNG или WebP до 10 МБ.','10 МБ чейинки JPG, PNG же WebP танда.'),
+  stale:t('Данные изменились. Обнови страницу перед редактированием.','Маалымат өзгөрдү. Баракты жаңырт.'),
+  linked:t('У кружка есть заявки или связанные данные. Отправь его в архив, чтобы сохранить историю.','Байланышкан маалымат бар. Тарыхты сактоо үчүн архивге жөнөт.'),
+  conflict:t('Не хватает мест для записанных учеников или есть пересечение расписания.','Орун жетишсиз же сабактардын убактысы дал келет.'),
+  network:t('Не удалось подтвердить изменения. Обнови страницу и проверь список.','Өзгөрүү ырасталган жок. Баракты жаңырт.')
+ }
+ async function run(operation,c,fields=null){
+  if(busy)return
+  if(operation==='delete'&&!confirm(t('Удалить кружок без возможности восстановления?','Ийримди биротоло өчүрөсүзбү?')+'\n'+c.title[lang]))return
+  if(operation==='archive'&&!confirm(t('Убрать из каталога и закрыть запись? Заявки сохранятся.','Каталогдон алып, каттоону жабасызбы? Өтүнмөлөр сакталат.')+'\n'+c.title[lang]))return
+  lock(true);fail('');notify('')
+  try{
+   await ui.course(operation,c.id,fields,fields?image:null)
+   open(null)
+   if(operation==='restore'||operation==='create')filter(false)
+   notify(({delete:t('Кружок удалён','Ийрим өчүрүлдү'),archive:t('Кружок в архиве','Ийрим архивде'),restore:t('Кружок восстановлен','Ийрим калыбына келтирилди')})[operation]||t('Кружок сохранён','Ийрим сакталды'))
+  }catch(e){fail(messages[e.message]||messages.network);if(!draft)top.current?.scrollIntoView()}
+  finally{lock(false)}
+ }
+ function submit(event){
+  event.preventDefault()
+  const form=new FormData(event.currentTarget)
+  const get=k=>String(form.get(k)||'').trim()
+  const localized=k=>({ru:get(k),ky:get(k+'Ky')||get(k)})
+  const fields={title:localized('title'),room:localized('room'),description:localized('description'),teacher:get('teacher'),category:get('category'),days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
+  if(!fields.days||fields.start>=fields.end||!fields.title.ru||!fields.teacher||!fields.room.ru||!fields.description.ru){fail(messages.invalid);return}
+  run(draft.id?'update':'create',draft,fields)
+ }
+ const warning=error&&<p role="alert" className="warning">{error}</p>
+ return <div ref={top} className="cm">
+ {!draft?<><div className="cm-head"><h2>{t('Кружки','Ийримдер')} · {rows.length}</h2>
+ <button className="primary" disabled={busy} onClick={()=>open(blank)}><Plus size={18}/>{t('Добавить кружок','Ийрим кошуу')}</button></div>
+ <div className="chips">{[false,true].map(v=><button key={String(v)} disabled={busy} aria-pressed={archive===v} onClick={()=>{filter(v);fail('');notify('')}}>{v?t('Архив','Архив'):t('В каталоге','Каталогдо')}</button>)}</div>
+ {success&&<p className="info" role="status">{success}</p>}{warning}
+ {!rows.length&&<p className="panel">{archive?t('Архив пуст','Архив бош'):t('Добавьте первый кружок','Биринчи ийримди кошуңуз')}</p>}
+ {rows.map(c=><article className="cm-row panel" key={c.id}>
+ <Cover course={c} alt=""/>
+ <div><h3>{c.title[lang]}</h3><p>{c.teacher} · {c.room[lang]}</p>
+ <p>{dayList(c.days,lang)} · {c.start}–{c.end} · {t('Записано','Катталды')} {c.capacity-c.free}/{c.capacity}</p></div>
+ <div className="cm-actions">
+ <button disabled={busy} className="secondary" onClick={()=>open(c)}><Pencil size={16}/>{t('Изменить','Өзгөртүү')}</button>
+ <button disabled={busy} className="secondary" onClick={()=>run(archive?'restore':'archive',c)}>{archive?<Undo2 size={16}/>:<Archive size={16}/>}{archive?t('Восстановить','Калыбына келтирүү'):t('В архив','Архивге')}</button>
+ <button disabled={busy} className="secondary cm-danger" onClick={()=>run('delete',c)}><Trash2 size={16}/>{t('Удалить','Өчүрүү')}</button>
+ </div></article>)}</>:<>
+ <div className="cm-head"><button className="secondary" disabled={busy} onClick={()=>open(null)}><ArrowLeft size={16}/>{t('К списку','Тизмеге')}</button><h2>{draft.id?t('Редактирование кружка','Ийримди өзгөртүү'):t('Новый кружок','Жаңы ийрим')}</h2></div>
+ <form className="cm-form panel" onSubmit={submit}>
+ <div className="cm-photo">
+ {image?<img src={'data:image/webp;base64,'+image} alt=""/>:<Cover course={image===''?{...draft,cover:null}:draft} alt=""/>}
+ <div><h3>{t('Обложка','Сүрөт')}</h3><p>JPG, PNG, WebP · {t('до 10 МБ','10 МБ чейин')}</p>
+ <label className="secondary cm-upload"><ImagePlus size={18}/>{t('Выбрать фото','Сүрөт тандоо')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={async e=>{
+  const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(!file)return
+  lock(true);fail('');try{preview(await compress(file))}catch{fail(messages.photo)}finally{lock(false)}
+ }}/></label>
+ {(image||draft.cover&&image===null)&&<button type="button" className="secondary" disabled={busy} onClick={()=>preview(image?null:'')}>{image?t('Отменить замену','Артка кайтуу'):t('Убрать фото','Сүрөттү алып салуу')}</button>}
+ {error===messages.photo&&warning}</div></div>
+ <div className="cm-pair"><label>{t('Название','Аталышы')}<input required maxLength={100} name="title" defaultValue={draft.title.ru}/></label>
+ <label>{t('Категория','Багыт')}<select name="category" defaultValue={draft.category}>{Object.entries(categories).map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></label></div>
+ <label>{t('Описание','Сүрөттөмө')}<textarea name="description" required maxLength={1600} rows={4} defaultValue={draft.description.ru}/></label>
+ <div className="cm-pair"><label>{t('Преподаватель','Мугалим')}<input name="teacher" required maxLength={120} defaultValue={draft.teacher}/></label>
+ <label>{t('Кабинет или место','Кабинет же жай')}<input name="room" required maxLength={100} defaultValue={draft.room.ru}/></label></div>
+ <details><summary>{t('Перевод на кыргызский · по желанию','Кыргызча котормо · милдеттүү эмес')}</summary>
+ {['title','room','description'].map((k,i)=>{const Element=i===2?'textarea':'input';return <label key={k}>{['Аталышы','Өтүүчү жер','Сүрөттөмө'][i]}<Element maxLength={i===2?1600:100} name={k+'Ky'} defaultValue={draft[k].ky===draft[k].ru?'':draft[k].ky}/></label>})}</details>
+ <fieldset><legend>{t('Дни занятий','Сабак күндөрү')}</legend><div className="days">{days[lang].map((d,i)=><button key={i} type="button" aria-pressed={!!(draft.days&1<<i)} onClick={()=>edit({...draft,days:draft.days^(1<<i)})}>{d}</button>)}</div></fieldset>
+ <div className="cm-pair"><label>{t('Начало','Башталышы')}<input required name="start" type="time" defaultValue={draft.start}/></label>
+ <label>{t('Окончание','Аякташы')}<input required name="end" type="time" defaultValue={draft.end}/></label></div>
+ <label>{t('Количество мест','Орундардын саны')}<input name="capacity" type="number" required min={1} max={500} defaultValue={draft.capacity}/></label>
+ {warning}<div className="cm-actions"><button className="primary" disabled={busy}>{busy?t('Обработка…','Күтүңүз…'):t('Сохранить кружок','Ийримди сактоо')}</button>
+ <button type="button" className="secondary" disabled={busy} onClick={()=>open(null)}>{t('Отмена','Жокко чыгаруу')}</button></div>
+ </form></>}
+ </div>
+}

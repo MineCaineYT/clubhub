@@ -54,7 +54,21 @@ const clubDB = (() => {
       }
     },
     catalog() {
-      return {counts:initial?.counts || {},schedule:initial?.schedule || {},queue:[],students:[],contacts:[],accounts:[]}
+      return {courses:initial?.courses||[],counts:initial?.counts || {},schedule:initial?.schedule || {},queue:[],students:[],contacts:[],accounts:[]}
+    },
+    cover(image_id) {return rpc('cover',{image_id})},
+    async course(operation,course_id,fields,image_data) {
+      if(!key||pending)throw Error('network')
+      pending=true
+      try {
+        const result=await rpc('course',{operation,course_id,fields,image_data,expected:revision,access_key:key})
+        if(result.error)throw Error(result.error)
+        revision=result.revision
+        return result
+      }catch(e){
+        if(e.message==='409')throw Error('conflict')
+        throw e
+      }finally{pending=false}
     },
     apply(params) {return rpc('apply',params)},
     statuses(codes) {return rpc('status',{codes})},

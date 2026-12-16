@@ -1,0 +1,29 @@
+.cm{display:grid;gap:16px;scroll-margin-top:96px;min-width:0}
+.cm-head,.cm-actions,.cm-photo{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cm-head{justify-content:space-between}
+.cm h2,.cm h3,.cm p{margin:0;overflow-wrap:anywhere}
+.cm h2{font-size:clamp(21px,3vw,30px);letter-spacing:-.035em}
+.cm-row{display:grid;grid-template-columns:116px minmax(0,1fr) auto;align-items:center;gap:18px;padding:16px}
+.cm-row img,.cm-photo img{width:100%;aspect-ratio:1.6;object-fit:cover;border-radius:13px;background:var(--soft)}
+.cm-row p,.cm-photo p{font-size:14px;color:var(--muted);margin-top:5px}
+.cm-actions button{font-size:14px;padding:10px 13px;min-height:40px}
+.cm-danger{color:#ba363d}
+[data-theme=dark] .cm-danger{color:#ffa4a4}
+.cm-form{display:grid;width:min(100%,820px);margin:auto;gap:20px;min-width:0}
+.cm-form label:not(.cm-upload){display:grid;gap:7px;font-weight:600;font-size:14px;min-width:0}
+.cm-form :is(input:not([type=file]),select,textarea){appearance:auto;border-radius:12px;border:1px solid var(--control);background:var(--surface);color:var(--text);font:inherit;font-weight:400;font-size:16px;min-width:0;width:100%;padding:12px}
+.cm-form textarea{resize:vertical}
+.cm-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cm-photo{padding-bottom:18px;border-bottom:1px solid var(--edge);gap:20px}
+.cm-photo img{width:min(100%,240px)}
+.cm-photo .secondary{font-size:14px;display:inline-flex;margin:10px 6px 0 0}
+.cm-upload{position:relative;overflow:hidden;cursor:pointer}
+.cm-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.cm-upload:focus-within{outline:2px solid var(--focus)}
+.cm-form summary{cursor:pointer;color:var(--accent);font-weight:600}
+.cm-form details label{margin-top:12px}
+.cm-form fieldset{border:0;padding:0;margin:0;min-width:0}
+.cm-form legend{font-size:14px;font-weight:600;margin-bottom:10px}
+.cm-form .days button{min-height:40px}
+@media(max-width:980px){.cm-row{grid-template-columns:100px minmax(0,1fr)}.cm-actions{grid-column:1/-1}}
+@media(max-width:600px){.cm-pair{grid-template-columns:minmax(0,1fr)}.cm-row{grid-template-columns:74px minmax(0,1fr);gap:12px;padding:13px}.cm-actions{gap:6px}.cm-actions button{font-size:13px;padding:9px}.cm-photo img{width:100%}.cm-form{padding:15px}.cm-row h3{font-size:16px}.cm-row p{font-size:12px}.cm-form .days{gap:4px}.cm-form .days button{padding:6px;min-width:32px}}
