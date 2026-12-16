@@ -177,4 +177,13 @@ body { isolation: isolate; }
   }
 }
 
-.demo-note{font-size:14px;color:var(--muted);padding-top:14px;text-align:center}
+.demo-note{font-size:14px;color:var(--muted);padding-top:14px;text-align:center}.demo-reset { display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between; align-items:center; border-top:1px solid var(--edge); padding-top:18px; margin-top:28px; }
+.demo-reset p { margin:0; flex:1 1 280px; color:var(--muted); font-size:14px; }
+.admin-workspace .workspace { padding-top:8px; }
+.admin-workspace .workspace .page-heading h1 { font-size:26px; }
+.admin-workspace .panel { overflow-wrap:anywhere; min-width:0; }
+@media(max-width:620px) { .admin-tabs button { font-size:13px; overflow-wrap:anywhere; } .admin-tabs svg { flex-shrink:0; } }
+@media(max-width:620px) {
+  .admin-workspace .admin-tabs { align-items:stretch; }
+  .admin-workspace .admin-tabs button:last-child { grid-column:1/-1; }
+}
