@@ -70,6 +70,7 @@ const clubDB = (() => {
         throw e
       }finally{pending=false}
     },
+    roster(target) {return rpc('roster',{target})},
     directory(full_name,codes) {return rpc('family',{full_name,codes})},
     apply({visibility,...params}) {
       if(visibility==='public')return rpc('submit',{...params,publish:true})

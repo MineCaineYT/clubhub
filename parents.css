@@ -21,3 +21,9 @@
 .publication-choice select{width:100%;padding:10px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--edge);border-radius:10px}
 .publication-choice small{display:block;font-weight:400;color:var(--muted);line-height:1.5;margin-top:6px}
 @media(max-width:630px){.student-query{flex-wrap:wrap}.student-query input:first-child{flex:1 0 100%}.student-query .query-grade,.student-query button{flex:1;width:100%}}
+.club-roster{margin-top:14px;min-width:0}
+.club-roster>div{max-height:42vh;overflow:auto;overscroll-behavior:contain;margin-top:10px}
+.club-roster table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:14px;text-align:left}
+.club-roster :is(td,th){padding:10px 6px;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+.club-roster th{position:sticky;top:0;background:var(--soft);font-weight:650}
+.club-roster th:last-child{width:66px}

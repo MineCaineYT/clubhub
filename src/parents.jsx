@@ -79,9 +79,42 @@ function DirectoryChoice({t}){
   {t("Кто сможет найти запись после одобрения?","Ырасталган жазууну ким таба алат?")}
   <select name="visibility" required defaultValue="">
    <option value="" disabled>{t("Выберите доступ","Жеткиликтүүлүктү тандаңыз")}</option>
-   <option value="public">{t("Все по имени и фамилии","Аты-жөнү боюнча баары")}</option>
+   <option value="public">{t("Все посетители сайта","Сайттын бардык коноктору")}</option>
    <option value="family">{t("Только семья по личной ссылке","Жеке шилтеме аркылуу үй-бүлө гана")}</option>
   </select>
-  <small>{t("При открытом доступе любой человек с любого устройства увидит имя, фамилию, класс и этот кружок. Выбирайте его с согласия семьи.","Ачык режимде каалаган адам бардык түзмөктөн аты-жөнүн, классын жана бул ийримди көрөт. Үй-бүлөнүн макулдугу менен тандаңыз.")}</small>
+  <small>{t("При открытом доступе имя, фамилия и класс будут видны всем в таблице кружка и в поиске. Выбирайте его с согласия семьи.","Ачык режимде аты-жөнү жана классы ийримдин тизмесинде жана издөөдө баарына көрүнөт. Үй-бүлөнүн макулдугу менен тандаңыз.")}</small>
  </label>
+}
+
+function ClubRoster({club,t}){
+ const [open,toggle]=Wo.useState(false)
+ const [rows,setRows]=Wo.useState(null)
+ const [error,failed]=Wo.useState(false)
+ const [attempt,retry]=Wo.useState(0)
+ Wo.useEffect(()=>{
+  if(!open)return
+  let active=true
+  failed(false)
+  setRows(null)
+  clubDB.roster(club.id).then(items=>{
+   if(!active)return
+   const compare=new Intl.Collator('ru',{sensitivity:'base',numeric:true}).compare
+   setRows(items.sort((a,b)=>compare(a.surname,b.surname)||compare(a.name,b.name)||compare(a.grade,b.grade)))
+  }).catch(()=>{if(active)failed(true)})
+  return ()=>{active=false}
+ },[club.id,open,attempt])
+ return <section className="club-roster">
+  <button type="button" className="secondary block" aria-expanded={open} onClick={()=>toggle(!open)}>
+   {open?t('Скрыть участников','Тизмени жашыруу'):t('Участники кружка','Ийримдин катышуучулары')}
+  </button>
+  {open&&<div aria-live="polite">
+   {error?<p role="alert">{t('Список пока недоступен.','Тизме азырынча жеткиликсиз.')} <button className="link-button" type="button" onClick={()=>retry(n=>n+1)}>{t('Повторить','Кайталоо')}</button></p>
+    :!rows?<p>{t('Загружаем…','Жүктөлүүдө…')}</p>
+    :!rows.length?<p>{t('В открытом списке пока нет участников.','Ачык тизмеде азырынча катышуучулар жок.')}</p>
+    :<table aria-label={t('Участники кружка','Ийримдин катышуучулары')}>
+     <thead><tr><th scope="col">{t('Фамилия','Фамилиясы')}</th><th scope="col">{t('Имя','Аты')}</th><th scope="col">{t('Класс','Класс')}</th></tr></thead>
+     <tbody>{rows.map((row,i)=><tr key={i}><td>{row.surname}</td><td>{row.name}</td><td>{row.grade}</td></tr>)}</tbody>
+    </table>}
+  </div>}
+ </section>
 }
