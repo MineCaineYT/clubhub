@@ -1,4 +1,3 @@
-// Public browser key. The database checks the additional administrator key on every private RPC.
 const clubDB = (() => {
   const api = 'https://xnuoowlmsqsqhamgsvul.supabase.co/rest/v1/rpc/clubhub_'
   const apikey = 'sb_publishable_V4bUXmFZjn7EZIdmZNI73A_Ph2kgLnV'
@@ -14,25 +13,33 @@ const clubDB = (() => {
     return res.json()
   }
 
-  function askKey() {
-    return new Promise(resolve => {
-      const dialog = document.createElement('dialog')
-      dialog.style.cssText = 'margin:auto;padding:24px;border:0;border-radius:16px;max-width:min(92vw,390px);background:white;color:#171a27'
-      dialog.innerHTML = `<form method="dialog" style="display:grid;gap:16px">
-        <strong>ClubHub · Supabase</strong>
-        <label>Ключ администратора / Администратордун ачкычы
-        <input style="display:block;border:1px solid #999;border-radius:8px;padding:10px;width:100%;margin-top:8px" type="password" required autocomplete="off" autofocus></label>
-        <button value="ok" style="background:#3444cc;color:white;padding:10px;border-radius:8px">Войти / Кирүү</button>
-        <button formnovalidate value="cancel">Отмена / Жокко чыгаруу</button>
-      </form>`
-      document.body.append(dialog)
-      dialog.onclose = () => {
-        resolve(dialog.returnValue === 'ok' ? dialog.querySelector('input').value.trim() : '')
-        dialog.remove()
-      }
-      dialog.showModal()
-    })
+  const slot = 'clubhub-demo.session.v1'
+  let timer
+  function stored() {
+    try { return sessionStorage.getItem(slot) || localStorage.getItem(slot) || '' }
+    catch { return '' }
   }
+  function forget(token) {
+    for (const area of ['localStorage','sessionStorage']) {
+      try { if (window[area].getItem(slot) === token) window[area].removeItem(slot) } catch {}
+    }
+  }
+  async function proof(password) {
+    const utf = s => new TextEncoder().encode(s)
+    const material = await crypto.subtle.importKey('raw',utf(password),'PBKDF2',false,['deriveBits'])
+    const bits = await crypto.subtle.deriveBits({
+      name:'PBKDF2', hash:'SHA-256', iterations:600000,
+      salt:utf('clubhub-demo:xnuoowlmsqsqhamgsvul:v1')
+    }, material, 256)
+    return Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,'0')).join('')
+  }
+  globalThis.clubDBChange = async (old, next) => {
+    await rpc('password',{proof:await proof(old),replacement:await proof(next)})
+  }
+  window.addEventListener('storage',e=>{
+    if (e.key===slot && key && e.oldValue===key) location.reload()
+  })
+  window.addEventListener('pageshow',e=>{ if (e.persisted && key) location.reload() })
   return {
     enabled: true,
     get online() { return status === 'online' },
@@ -53,16 +60,38 @@ const clubDB = (() => {
       }
       return seed
     },
-    async login() {
-      const token = await askKey()
+    hasSession() { return Boolean(stored() || key) },
+    async login(password, remember) {
+      let token = stored() || key
+      if (password) {
+        const response = await rpc('login',{proof:await proof(password),remember})
+        token = response.ticket
+      }
       if (!token) return null
-      const row = await rpc('admin', {access_key:token})
-      key = token
-      revision = row.revision
-      status = 'online'
-      return row.data
+      try {
+        const row = await rpc('admin',{access_key:token})
+        if (password) {
+          forget(stored())
+          try { (remember ? localStorage : sessionStorage).setItem(slot,token) } catch {}
+        }
+        key=token
+        revision=row.revision
+        status='online'
+        clearTimeout(timer)
+        if(row.expires) timer=setTimeout(()=>{forget(token);location.reload()}, Math.max(0,Date.parse(row.expires)-Date.now()))
+        return row.data
+      } catch (err) {
+        if (['401','403'].includes(err.message)) { forget(token); key='' }
+        throw err
+      }
     },
-    logout() { key = '' },
+    async logout() {
+      const token=key || stored()
+      key=''
+      clearTimeout(timer)
+      forget(token)
+      if (token) await rpc('logout',{access_key:token}).catch(()=>{})
+    },
     async save(data) {
       if (!key || pending) throw Error('busy')
       pending = true
@@ -70,6 +99,7 @@ const clubDB = (() => {
         const row = await rpc('admin', {access_key:key, expected:revision, payload:data})
         revision = row.revision
       } catch (err) {
+        if (['401','403'].includes(err.message)) { forget(key); location.reload(); throw err }
         alert(err.message === '409' ? 'Данные изменились в другой вкладке. Обновите страницу.' :
           'Не удалось подтвердить сохранение в Supabase. Обновите страницу.')
         throw err
