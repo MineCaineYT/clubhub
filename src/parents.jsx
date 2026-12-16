@@ -12,6 +12,7 @@ function ParentLink({code,t}){
 function FamilyDirectory({ui:{t,lang}}){
  const [rows,setRows]=Wo.useState(null),[error,notice]=Wo.useState(false),[busy,wait]=Wo.useState(false)
  const [name,setName]=Wo.useState('')
+ const [grade,setGrade]=Wo.useState('')
  const [term,submit]=Wo.useState("")
  Wo.useEffect(()=>{
    const fragment=location.hash.slice(1)
@@ -30,7 +31,7 @@ function FamilyDirectory({ui:{t,lang}}){
    running=true
    try{
     const result=await clubDB.directory(term.value,[...new Set([...sharedReceipts,...myCodes()])].slice(0,50))
-    if(active){setRows(result);notice(false)}
+    if(active){setRows(result.filter(r=>!term.grade||cleanClass(r.grade)===term.grade));notice(false)}
    }catch{if(active)notice(true)}
    finally{running=false;if(active)wait(false)}
   }
@@ -42,16 +43,18 @@ function FamilyDirectory({ui:{t,lang}}){
  function lookup(e){
   e.preventDefault()
   if(busy||!name.trim().includes(' '))return
-  wait(true);notice(false);setRows(null);submit({value:name.trim()})
+  wait(true);notice(false);setRows(null);submit({value:name.trim(),grade:cleanClass(grade)})
  }
  return <section className="workspace">
   <div className="page-heading"><div><span className="eyebrow">{t("Для родителей","Ата-энелер үчүн")}</span><h1>{t("Ученики","Окуучулар")}</h1></div></div>
   <div className="student-lookup">
    <form className="panel ch-form family-form" onSubmit={lookup}>
     <h2>{t("На какие кружки записан ученик?","Окуучу кайсы ийримдерге катталган?")}</h2>
-    <p>{t("Введите полное имя и фамилию в любом порядке.","Атын жана фамилиясын толук, каалаган тартипте жазыңыз.")}</p>
+    <p>{t("Введите полное имя и фамилию в любом порядке. Если есть тёзки, добавьте класс.","Атын жана фамилиясын толук жазыңыз. Зарыл болсо классын кошуңуз.")}</p>
     <div className="student-query">
+    
     <input type="search" name="fullname" aria-label={t("Имя и фамилия ученика","Окуучунун аты-жөнү")} placeholder={t("Например, Алахунов Шахмад","Мисалы, Алахунов Шахмад")} required maxLength={120} autoComplete="off" value={name} disabled={busy} onChange={e=>{setName(e.target.value.replace(/\s/g,' '));submit(null);setRows(null);notice(false)}}/>
+    <input className="query-grade" type="search" aria-label={t("Класс (необязательно)","Класс (милдеттүү эмес)")} placeholder={t("Класс · 7А","Класс · 7А")} maxLength={8} value={grade} disabled={busy} onChange={e=>{setGrade(e.target.value);submit(null);setRows(null);notice(false)}}/>
     <button className="primary" disabled={busy||!name.trim().includes(' ')}>{busy?t("Ищем…","Издөө…"):t("Найти","Издөө")}</button>
     </div>
     {error&&<p className="warning" role="alert">{t("Не удалось выполнить поиск. Повторите попытку.","Издөө ишке ашкан жок. Кайра аракет кылыңыз.")}</p>}
@@ -64,7 +67,7 @@ function FamilyDirectory({ui:{t,lang}}){
      <ul>{row.clubs.map((title,j)=><li key={j}>{title[lang]||title.ru}</li>)}</ul>
     </article>)}
    </div>
-   <p className="student-hint">{t("На этом устройстве записи появляются автоматически после одобрения. На другом устройстве откройте личную ссылку из раздела «Мои заявки».","Бул түзмөктө өтүнмө жактырылганда жазуу автоматтык түрдө чыгат. Башка түзмөктө «Өтүнмөлөрүм» бөлүмүндөгү жеке шилтемени ачыңыз.")}</p>
+   <p className="student-hint">{t("На любом устройстве видны одобренные записи, открытые для поиска. Для закрытых записей используйте личную ссылку из раздела «Мои заявки».","Издөөгө уруксат берилген ырасталган жазуулар бардык түзмөктө көрүнөт. Жабык жазуулар үчүн «Өтүнмөлөрүм» бөлүмүндөгү жеке шилтемени колдонуңуз.")}</p>
   </div>
  </section>
 }
@@ -80,19 +83,33 @@ const schoolExamples=[
 function cleanExample(value){
  return value.normalize('NFC').trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ')
 }
+function cleanClass(value){
+ return String(value||"").toUpperCase().replace(/[\s-]/g,"").replace(/A/g,"А").replace(/B/g,"Б")
+}
+function DirectoryChoice({t}){
+ return <label className="publication-choice">
+  {t("Кто сможет найти запись после одобрения?","Ырасталган жазууну ким таба алат?")}
+  <select name="visibility" required defaultValue="">
+   <option value="" disabled>{t("Выберите доступ","Жеткиликтүүлүктү тандаңыз")}</option>
+   <option value="public">{t("Все по имени и фамилии","Аты-жөнү боюнча баары")}</option>
+   <option value="family">{t("Только семья по личной ссылке","Жеке шилтеме аркылуу үй-бүлө гана")}</option>
+  </select>
+  <small>{t("При открытом доступе любой человек с любого устройства увидит имя, фамилию, класс и этот кружок. Выбирайте его с согласия семьи.","Ачык режимде каалаган адам бардык түзмөктөн аты-жөнүн, классын жана бул ийримди көрөт. Үй-бүлөнүн макулдугу менен тандаңыз.")}</small>
+ </label>
+}
 function ParentDirectory({ui}){
  const {t,lang}=ui
- const [privateView,choose]=Wo.useState(()=>location.hash.startsWith('#family='))
+ const [privateView,choose]=Wo.useState(true)
  const [name,setName]=Wo.useState('')
  const [query,setQuery]=Wo.useState('')
- const hasFamily=privateView||sharedReceipts.size>0||myCodes().length>0
+
  const rows=schoolExamples.filter(([first,last])=>query&&[first+' '+last,last+' '+first].map(cleanExample).includes(query))
  function example(value){setName(value);setQuery(cleanExample(value))}
  return <>
- {hasFamily&&<div className="chips view-choice">
- <button aria-pressed={!privateView} onClick={()=>choose(false)}>{t('Школьный проект','Мектеп долбоору')}</button>
- <button aria-pressed={privateView} onClick={()=>choose(true)}>{t('Семейные записи','Үй-бүлөлүк жазуулар')}</button>
- </div>}
+ <div className="chips view-choice">
+ <button aria-pressed={privateView} onClick={()=>choose(true)}>{t('Поиск учеников','Окуучуларды издөө')}</button>
+ <button aria-pressed={!privateView} onClick={()=>choose(false)}>{t('Вымышленные примеры','Ойдон чыгарылган мисалдар')}</button>
+ </div>
  {privateView?<FamilyDirectory ui={ui}/>:<section className="workspace">
  <div className="page-heading"><div><span className="eyebrow">{t("Школьный проект","Мектеп долбоору")}</span><h1>{t("Ученики","Окуучулар")}</h1></div></div>
  <div className="student-lookup">

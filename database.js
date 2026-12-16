@@ -71,7 +71,10 @@ const clubDB = (() => {
       }finally{pending=false}
     },
     directory(full_name,codes) {return rpc('family',{full_name,codes})},
-    apply(params) {return rpc('apply',params)},
+    apply({visibility,...params}) {
+      if(visibility==='public')return rpc('submit',{...params,publish:true})
+      return rpc('apply',params)
+    },
     statuses(codes) {return rpc('status',{codes})},
     async adminUpdates() {
       if(!key || pending)return null

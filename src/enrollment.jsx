@@ -48,7 +48,7 @@ function ApplyForm({club,t}){
  <label>{t("Имя","Аты")}<input name="given_name" required maxLength={50} autoComplete="given-name"/></label>
  <label>{t("Фамилия","Фамилиясы")}<input name="family_name" required maxLength={50} autoComplete="family-name"/></label>
  <label>{t("Класс","Класс")}<input name="school_class" required placeholder="7А" maxLength={5}/></label>
- <p className="helper">{t("Данные увидит администратор школы. Место закрепится после одобрения.","Маалыматты мектеп администратору көрөт. Орун өтүнмө жактырылганда берилет.")}</p>
+ <DirectoryChoice t={t}/>
  {error&&<p className="warning" role="alert">{error}</p>}
  <button className="primary" disabled={busy}>{busy?t("Отправляем…","Жөнөтүлүүдө…"):t("Отправить заявку","Өтүнмө жөнөтүү")}</button>
  </form>

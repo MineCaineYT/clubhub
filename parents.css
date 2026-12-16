@@ -18,3 +18,8 @@
 @media(max-width:490px){.student-query{flex-direction:column}}
 .sample-choices{margin:5px 0;gap:8px}.chips.sample-choices button{font-size:13px;padding:8px 12px;min-height:38px}
 .view-choice{padding-top:22px}
+.student-query input:first-child{flex:1;min-width:0}
+.student-query .query-grade{width:132px;flex:none}
+.publication-choice select{width:100%;padding:10px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--edge);border-radius:10px}
+.publication-choice small{display:block;font-weight:400;color:var(--muted);line-height:1.5;margin-top:6px}
+@media(max-width:630px){.student-query{flex-wrap:wrap}.student-query input:first-child{flex:1 0 100%}.student-query .query-grade,.student-query button{flex:1;width:100%}}
