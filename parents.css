@@ -1,5 +1,4 @@
 .student-lookup{width:min(100%,740px);margin:0 auto}
-.student-lookup .family-form{margin:0;gap:12px}
 .student-lookup :is(h2,p){margin:0;overflow-wrap:anywhere}
 .student-lookup h2{font-size:clamp(21px,3vw,28px);line-height:1.2;letter-spacing:-.035em}
 .student-lookup p,.directory-visibility p{font-size:14px;line-height:1.55;color:var(--muted)}
@@ -18,8 +17,6 @@
 @media(max-width:490px){.student-query{flex-direction:column}}
 .student-query input:first-child{flex:1;min-width:0}
 .student-query .query-grade{width:132px;flex:none}
-.publication-choice select{width:100%;padding:10px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--edge);border-radius:10px}
-.publication-choice small{display:block;font-weight:400;color:var(--muted);line-height:1.5;margin-top:6px}
 @media(max-width:630px){.student-query{flex-wrap:wrap}.student-query input:first-child{flex:1 0 100%}.student-query .query-grade,.student-query button{flex:1;width:100%}}
 .club-roster{margin-top:14px;min-width:0}
 .club-roster>div{max-height:42vh;overflow:auto;overscroll-behavior:contain;margin-top:10px}
