@@ -187,3 +187,5 @@ body { isolation: isolate; }
   .admin-workspace .admin-tabs { align-items:stretch; }
   .admin-workspace .admin-tabs button:last-child { grid-column:1/-1; }
 }
+footer button.admin-link {display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;color:var(--muted);opacity:.72; padding:0;}
+footer button.admin-link:is(:hover,:focus-visible) {opacity:1;color:var(--accent);}
