@@ -3,14 +3,14 @@ import Courses from "./courses";
 
 import {Password} from "./password";
 import { useState } from "react";
-import { Check, Inbox, LogOut, Phone, Search, Settings2, ShieldCheck, UsersRound } from "lucide-react";
+import { Check, Inbox, LogOut, Phone, Search, Settings2, ShieldCheck } from "lucide-react";
 import { days, dayList } from "../lib/clubs";
 import Contacts from "./contacts";
-import { ManageAccounts, PasswordSetup } from "./role-panels";
+import { PasswordSetup } from "./role-panels";
 import StudentDirectory from "./student-directory";
 import { ErrorLine, type Ui } from "./ui";
 
-type Tab = "contacts" | "queue" | "edit" | "accounts" | "students";
+type Tab = "contacts" | "queue" | "edit" | "students";
 
 export default function Admin({ ui, openContacts }: {ui: Ui; openContacts: () => void}) {
   const { state, t, mutate, busy, error } = ui;
@@ -38,11 +38,10 @@ export default function Admin({ ui, openContacts }: {ui: Ui; openContacts: () =>
       <div className="tabs admin-tabs" role="group" aria-label={t("Разделы администратора", "Администратордун бөлүмдөрү")}>
         <button aria-pressed={tab==="queue"} onClick={() => setTab("queue")}><Inbox/>{t("Заявки", "Өтүнмөлөр")} ({state.queue.length})</button>
         <button aria-pressed={tab==="edit"} onClick={() => setTab("edit")}><Settings2/>{t("Кружки", "Ийримдер")}</button>
-        <button aria-pressed={tab==="accounts"} onClick={() => setTab("accounts")}><UsersRound/>{t("Учётные записи", "Аккаунттар")}</button>
         <button aria-pressed={tab==="students"} onClick={() => setTab("students")}><Search/>{t("Ученики", "Окуучулар")}</button>
-        <button onClick={()=>setTab("contacts")}><Phone/>{t("Контакты", "Байланыш")}</button>
+        <button aria-pressed={tab==="contacts"} onClick={()=>setTab("contacts")}><Phone/>{t("Контакты", "Байланыш")}</button>
       </div>
-      {tab === "contacts" ? <Contacts ui={ui}/> : tab === "queue" ? <ApplicationQueue ui={ui}/> : tab === "edit" ? <Courses ui={ui}/> : tab === "students" ? <StudentDirectory ui={ui}/> : <ManageAccounts ui={ui}/>}
+      {tab === "contacts" ? <Contacts ui={ui}/> : tab === "queue" ? <ApplicationQueue ui={ui}/> : tab === "edit" ? <Courses ui={ui}/> : <StudentDirectory ui={ui}/>}
     </>}
     <ErrorLine error={error} t={t}/>
     <Password ui={ui}/>
@@ -87,4 +86,3 @@ function ApplicationQueue({ ui }: {ui: Ui}) {
     </div>}
   </div>;
 }
-
