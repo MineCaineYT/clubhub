@@ -46,17 +46,6 @@ export default function StudentDirectory({ ui, publicView = false }: {ui: Ui; pu
         <h3>{student.name} {student.surname}</h3>
         {student.grade && <p>{t("Класс", "Класс")} · {student.grade}</p>}
         <ul className="role-list">{student.clubs.map(id => <li key={id}>{clubTitles.get(id)}</li>)}</ul>
-        {!publicView&&<div className="directory-visibility">
-          <p>{student.visible?t("Виден в открытом поиске по имени и фамилии.","Аты-жөнү менен ачык издөөдө көрүнөт."):t("Скрыт из открытого поиска.","Ачык издөөдө көрүнбөйт.")}</p>
-          <button type="button" disabled={busy} className="secondary" onClick={async()=>{
-            if(!student.visible&&!confirm(t("Подтверждаю согласие родителя на открытый поиск. Любой, кто введёт имя и фамилию, увидит класс и все подтверждённые кружки ученика.","Ата-эненин макулдугун ырастайм. Аты-жөнүн киргизген ар бир адам классты жана ырасталган ийримдерди көрө алат.")))return
-            setBusy(true);setError("")
-            try{
-             const visible=await ui.visibility(student.id,!student.visible)
-             setResults(prev=>prev?{...prev,students:prev.students.map(s=>s.id===student.id?{...s,visible}:s)}:prev)
-            }catch{setError("network")}finally{setBusy(false)}
-          }}>{student.visible?t("Скрыть из поиска","Издөөдөн жашыруу"):t("Разрешить показ в поиске","Издөөдө көрсөтүү")}</button>
-        </div>}
       </article>)}
       {results.truncated && publicView && <p>{t("Показаны первые 50 совпадений.", "Алгачкы 50 жыйынтык көрсөтүлдү.")}</p>}
       {results.truncated && !publicView && <p>{t("Уточни имя или фамилию, чтобы сузить поиск.", "Издөөнү тактоо үчүн окуучунун атын же фамилиясын толук жаз.")}</p>}
