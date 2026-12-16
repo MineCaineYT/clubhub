@@ -5,14 +5,14 @@ import {Password} from "./password";
 import { useState } from "react";
 import { Check, Inbox, LogOut, Phone, Search, Settings2, ShieldCheck } from "lucide-react";
 import { days, dayList } from "../lib/clubs";
-import Contacts from "./contacts";
+
 import { PasswordSetup } from "./role-panels";
 import StudentDirectory from "./student-directory";
 import { ErrorLine, type Ui } from "./ui";
 
-type Tab = "contacts" | "queue" | "edit" | "students";
+type Tab = "queue" | "edit" | "students";
 
-export default function Admin({ ui, openContacts }: {ui: Ui; openContacts: () => void}) {
+export default function Admin({ ui }: {ui: Ui}) {
   const { state, t, mutate, busy, error } = ui;
   const [tab, setTab] = useState<Tab>("queue");
   const [key, setKey] = useState("");
@@ -39,9 +39,8 @@ export default function Admin({ ui, openContacts }: {ui: Ui; openContacts: () =>
         <button aria-pressed={tab==="queue"} onClick={() => setTab("queue")}><Inbox/>{t("Заявки", "Өтүнмөлөр")} ({state.queue.length})</button>
         <button aria-pressed={tab==="edit"} onClick={() => setTab("edit")}><Settings2/>{t("Кружки", "Ийримдер")}</button>
         <button aria-pressed={tab==="students"} onClick={() => setTab("students")}><Search/>{t("Ученики", "Окуучулар")}</button>
-        <button aria-pressed={tab==="contacts"} onClick={()=>setTab("contacts")}><Phone/>{t("Контакты", "Байланыш")}</button>
       </div>
-      {tab === "contacts" ? <Contacts ui={ui}/> : tab === "queue" ? <ApplicationQueue ui={ui}/> : tab === "edit" ? <Courses ui={ui}/> : <StudentDirectory ui={ui}/>}
+      {tab === "queue" ? <ApplicationQueue ui={ui}/> : tab === "edit" ? <Courses ui={ui}/> : <StudentDirectory ui={ui}/>}
     </>}
     <ErrorLine error={error} t={t}/>
     <Password ui={ui}/>

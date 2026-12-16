@@ -25,6 +25,7 @@ export default function Courses({ui}){
  const [draft,edit]=useState(null),[archive,filter]=useState(false),[busy,lock]=useState(false)
  const [image,preview]=useState(null),[error,fail]=useState(''),[success,notify]=useState('')
  const top=useRef(null)
+ const contact=ui.contacts?.find(item=>item.id===draft?.id)
  const Cover=globalThis.ClubCover
  const rows=state.clubs.filter(c=>!!c.archived===archive)
  const categories={sport:t('Спорт','Спорт'),strategy:t('Интеллект','Интеллект'),language:t('Языки','Тилдер')}
@@ -46,7 +47,12 @@ export default function Courses({ui}){
   if(operation==='archive'&&!confirm(t('Убрать из каталога и закрыть запись? Заявки сохранятся.','Каталогдон алып, каттоону жабасызбы? Өтүнмөлөр сакталат.')+'\n'+c.title[lang]))return
   lock(true);fail('');notify('')
   try{
-   await ui.course(operation,c.id,fields,fields?image:null)
+   const result=await ui.course(operation,c.id,fields,fields?image:null)
+   if(result.contactFailed){
+    edit({...c,id:result.id});preview(null)
+    fail(t("Кружок сохранён, но контакты сохранить не удалось. Повторите сохранение.","Ийрим сакталды, бирок байланыш сакталган жок. Кайра сактаңыз."))
+    return
+   }
    open(null)
    if(operation==='restore'||operation==='create')filter(false)
    notify(({delete:t('Кружок удалён','Ийрим өчүрүлдү'),archive:t('Кружок в архиве','Ийрим архивде'),restore:t('Кружок восстановлен','Ийрим калыбына келтирилди')})[operation]||t('Кружок сохранён','Ийрим сакталды'))
@@ -58,7 +64,9 @@ export default function Courses({ui}){
   const form=new FormData(event.currentTarget)
   const get=k=>String(form.get(k)||'').trim()
   const localized=k=>({ru:get(k),ky:get(k+'Ky')||get(k)})
-  const fields={title:localized('title'),room:localized('room'),description:localized('description'),teacher:get('teacher'),category:get('category'),days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
+  const phone=get('phone').replace(/[ ()-]/g,''), whatsapp=get('whatsapp').replace(/[ ()-]/g,'')
+  if([phone,whatsapp].some(value=>value&&!/^[+][1-9][0-9]{6,14}$/.test(value))){fail(t("Укажите номер с кодом страны, начиная с +.","Номерди + жана өлкө коду менен жазыңыз."));return}
+  const fields={contact:{phone,whatsapp},title:localized('title'),room:localized('room'),description:localized('description'),teacher:get('teacher'),category:get('category'),days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
   if(!fields.days||fields.start>=fields.end||!fields.title.ru||!fields.teacher||!fields.room.ru||!fields.description.ru){fail(messages.invalid);return}
   run(draft.id?'update':'create',draft,fields)
  }
@@ -94,6 +102,11 @@ export default function Courses({ui}){
  <label>{t('Описание','Сүрөттөмө')}<textarea name="description" required maxLength={1600} rows={4} defaultValue={draft.description.ru}/></label>
  <div className="cm-pair"><label>{t('Преподаватель','Мугалим')}<input name="teacher" required maxLength={120} defaultValue={draft.teacher}/></label>
  <label>{t('Кабинет или место','Кабинет же жай')}<input name="room" required maxLength={100} defaultValue={draft.room.ru}/></label></div>
+ <div className="cm-pair">
+  <label>{t("Телефон преподавателя","Мугалимдин телефону")}<input name="phone" type="tel" placeholder="+996" maxLength={30} defaultValue={contact?.phone||""}/></label>
+  <label>WhatsApp<input name="whatsapp" type="tel" placeholder="+996" maxLength={30} defaultValue={contact?.whatsapp||""}/></label>
+ </div>
+ <p className="helper">{t("Номера видны всем в карточке кружка. Очистите поле, чтобы скрыть номер.","Номерлер ийримдин карточкасында баарына көрүнөт. Номерди жашыруу үчүн талааны тазалаңыз.")}</p>
  <details><summary>{t('Перевод на кыргызский · по желанию','Кыргызча котормо · милдеттүү эмес')}</summary>
  {['title','room','description'].map((k,i)=>{const Element=i===2?'textarea':'input';return <label key={k}>{['Аталышы','Өтүүчү жер','Сүрөттөмө'][i]}<Element maxLength={i===2?1600:100} name={k+'Ky'} defaultValue={draft[k].ky===draft[k].ru?'':draft[k].ky}/></label>})}</details>
  <fieldset><legend>{t('Дни занятий','Сабак күндөрү')}</legend><div className="days">{days[lang].map((d,i)=><button key={i} type="button" aria-pressed={!!(draft.days&1<<i)} onClick={()=>edit({...draft,days:draft.days^(1<<i)})}>{d}</button>)}</div></fieldset>
