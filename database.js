@@ -70,6 +70,8 @@ const clubDB = (() => {
         throw e
       }finally{pending=false}
     },
+    directory(full_name) {return rpc('directory',{full_name})},
+    visibility(student_id,visible) {return rpc('directory_visibility',{access_key:key,student_id,visible})},
     apply(params) {return rpc('apply',params)},
     statuses(codes) {return rpc('status',{codes})},
     async adminUpdates() {

@@ -1,43 +1,35 @@
-function ParentDirectory({ui:{state,t,lang}}){
- const [result,show]=Wo.useState(null),[error,notice]=Wo.useState(""),[busy,wait]=Wo.useState(false)
- const [filter,search]=Wo.useState("")
- const course=result&&(state.clubs.find(c=>c.id===result.club)||state.allCourses.find(c=>c.id===result.club))
- const classes=state.clubs.filter(c=>[c.title.ru,c.title.ky,c.teacher].some(v=>v.toLowerCase().includes(filter.trim().toLowerCase())))
- const labels={approved:t("Ученик зачислен","Окуучу кабыл алынды"),pending:t("На рассмотрении","Каралууда"),rejected:t("Заявка отклонена","Өтүнмө четке кагылды")}
+function ParentDirectory({ui:{t,lang}}){
+ const [rows,setRows]=Wo.useState(null),[error,notice]=Wo.useState(false),[busy,wait]=Wo.useState(false)
+ const [name,setName]=Wo.useState('')
  async function lookup(e){
   e.preventDefault()
-  if(busy)return
-  const code=e.currentTarget.elements.receipt.value.trim().toLowerCase()
-  wait(true);notice("");show(null)
-  try{
-   const rows=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(code)?await clubDB.statuses([code]):[]
-   if(!rows.length)notice(t("Заявка не найдена. Проверьте код.","Өтүнмө табылган жок. Кодду текшериңиз."))
-   else show(rows[0])
-  }catch{notice(t("Сейчас нет связи с сервером. Попробуйте ещё раз.","Сервер менен байланыш жок. Кайра аракет кылыңыз."))}
+  if(busy||!name.trim().includes(' '))return
+  wait(true);notice(false);setRows(null)
+  try{setRows(await clubDB.directory(name.trim()))}
+  catch{notice(true)}
   finally{wait(false)}
  }
  return <section className="workspace">
   <div className="page-heading"><div><span className="eyebrow">{t("Для родителей","Ата-энелер үчүн")}</span><h1>{t("Ученики","Окуучулар")}</h1></div></div>
-  <div className="family-grid">
+  <div className="student-lookup">
    <form className="panel ch-form family-form" onSubmit={lookup}>
-    <h2>{t("Проверить запись","Каттоону текшерүү")}</h2>
-    <p>{t("Введите код ребёнка из раздела «Мои заявки». Для каждого кружка свой код.","Баланын «Өтүнмөлөрүм» бөлүмүндөгү кодун киргизиңиз. Ар бир ийримдин өз коду бар.")}</p>
-    <label>{t("Код заявки","Өтүнмө коду")}<input name="receipt" required autoComplete="off" autoCapitalize="none" disabled={busy} onChange={()=>{show(null);notice("")}} maxLength={50}/></label>
-    <button className="primary" disabled={busy}>{busy?t("Проверяем…","Текшерүү…"):t("Проверить запись","Каттоону текшерүү")}</button>
-    {error&&<p className="warning" role="alert">{error}</p>}
-    {result&&<div className="family-result" role="status"><strong className={'ch-'+result.status}>{labels[result.status]}</strong>
-     <h3>{course?.title[lang]}</h3>
-     {course?.archived?<p>{t("Кружок в архиве","Ийрим архивде")}</p>:course&&<><p>{course.teacher} · {course.room[lang]}</p>
-     <p>{gl(course.days,lang)} · {course.start}–{course.end}</p></>}
-    </div>}
+    <h2>{t("На какие кружки записан ученик?","Окуучу кайсы ийримдерге катталган?")}</h2>
+    <p>{t("Введите полное имя и фамилию в любом порядке.","Атын жана фамилиясын толук, каалаган тартипте жазыңыз.")}</p>
+    <div className="student-query">
+    <input type="search" name="fullname" aria-label={t("Имя и фамилия ученика","Окуучунун аты-жөнү")} placeholder={t("Например, Вася Пупкин","Мисалы, Азамат Асанов")} required maxLength={120} autoComplete="off" value={name} disabled={busy} onChange={e=>{setName(e.target.value.replace(/\s/g,' '));setRows(null);notice(false)}}/>
+    <button className="primary" disabled={busy||!name.trim().includes(' ')}>{busy?t("Ищем…","Издөө…"):t("Найти","Издөө")}</button>
+    </div>
+    {error&&<p className="warning" role="alert">{t("Не удалось выполнить поиск. Повторите попытку.","Издөө ишке ашкан жок. Кайра аракет кылыңыз.")}</p>}
    </form>
-   <div className="panel family-groups">
-    <h2>{t("Ученики по кружкам","Ийримдердеги окуучулар")}</h2>
-    <label className="family-search"><input type="search" value={filter} aria-label={t("Поиск по кружкам","Ийрим издөө")} placeholder={t("Кружок или преподаватель","Ийрим же мугалим")} onChange={e=>search(e.target.value)}/></label>
-    {classes.map(c=><article key={c.id}><div><h3>{c.title[lang]}</h3><p>{c.teacher} · {c.room[lang]}</p><p>{gl(c.days,lang)} · {c.start}–{c.end}</p></div>
-    <span>{t("Зачислено","Кабыл алынды")} <b>{c.capacity-c.free}/{c.capacity}</b></span></article>)}
-    {!classes.length&&<p>{t("Кружки не найдены","Ийримдер табылган жок")}</p>}
+   <div aria-live="polite" className="student-results">
+    {rows?.length===0&&<p className="panel">{t("Открытых записей не найдено. Проверьте написание или уточните у администратора, разрешён ли показ в поиске.","Ачык жазуулар табылган жок. Жазылышын текшериңиз же администраторго кайрылыңыз.")}</p>}
+    {rows?.map((row,i)=><article key={i} className="panel">
+     <h2>{row.name} {row.surname} <span>{row.grade}</span></h2>
+     <p>{t("Подтверждённые кружки","Ырасталган ийримдер")}</p>
+     <ul>{row.clubs.map((title,j)=><li key={j}>{title[lang]||title.ru}</li>)}</ul>
+    </article>)}
    </div>
+   <p className="student-hint">{t("Здесь видны только подтверждённые записи, для которых разрешён открытый поиск.","Бул жерде ачык издөөгө уруксат берилген ырасталган жазуулар гана көрсөтүлөт.")}</p>
   </div>
  </section>
 }
