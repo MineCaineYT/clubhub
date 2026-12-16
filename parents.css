@@ -16,3 +16,5 @@
 .directory-visibility button{margin-top:9px}
 @media(max-width:840px){.top nav{gap:6px;justify-content:space-between}.top nav button{font-size:clamp(11px,3.3vw,14px)}.top nav button svg{display:none}}
 @media(max-width:490px){.student-query{flex-direction:column}}
+.sample-choices{margin:5px 0;gap:8px}.chips.sample-choices button{font-size:13px;padding:8px 12px;min-height:38px}
+.view-choice{padding-top:22px}
