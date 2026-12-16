@@ -9,7 +9,9 @@ function ParentLink({code,t}){
   catch{prompt(t("Личная ссылка для родителей","Ата-энелер үчүн жеке шилтеме"),link.href)}
  }}>{copied?t("Ссылка скопирована","Шилтеме көчүрүлдү"):t("Скопировать ссылку для родителей","Ата-энелерге шилтемени көчүрүү")}</button>
 }
-function FamilyDirectory({ui:{t,lang}}){
+function FamilyDirectory({ui:{t,lang,state}}){
+ const [course,selectCourse]=Wo.useState('')
+ const selected=state.clubs.find(c=>c.id===course)
  const [rows,setRows]=Wo.useState(null),[error,notice]=Wo.useState(false),[busy,wait]=Wo.useState(false)
  const [name,setName]=Wo.useState('')
  const [grade,setGrade]=Wo.useState('')
@@ -48,6 +50,16 @@ function FamilyDirectory({ui:{t,lang}}){
  return <section className="workspace">
   <div className="page-heading"><div><span className="eyebrow">{t("Для родителей","Ата-энелер үчүн")}</span><h1>{t("Ученики","Окуучулар")}</h1></div></div>
   <div className="student-lookup">
+   <section className="panel ch-form roster-picker">
+    <h2>{t("Участники кружка","Ийримдин катышуучулары")}</h2>
+    <label>{t("Кружок","Ийрим")}
+     <select value={course} onChange={e=>selectCourse(e.target.value)}>
+      <option value="">{t("Выберите кружок","Ийримди тандаңыз")}</option>
+      {state.clubs.filter(c=>!c.archived).map(c=><option key={c.id} value={c.id}>{c.title[lang]||c.title.ru}</option>)}
+     </select>
+    </label>
+    {selected&&<ClubRoster key={selected.id} club={selected} t={t} inline/>}
+   </section>
    <form className="panel ch-form family-form" onSubmit={lookup}>
     <h2>{t("На какие кружки записан ученик?","Окуучу кайсы ийримдерге катталган?")}</h2>
     <p>{t("Введите полное имя и фамилию в любом порядке. Если есть тёзки, добавьте класс.","Атын жана фамилиясын толук жазыңыз. Зарыл болсо классын кошуңуз.")}</p>
@@ -86,8 +98,8 @@ function DirectoryChoice({t}){
  </label>
 }
 
-function ClubRoster({club,t}){
- const [open,toggle]=Wo.useState(false)
+function ClubRoster({club,t,inline=false}){
+ const [open,toggle]=Wo.useState(inline)
  const [rows,setRows]=Wo.useState(null)
  const [error,failed]=Wo.useState(false)
  const [attempt,retry]=Wo.useState(0)
@@ -104,9 +116,9 @@ function ClubRoster({club,t}){
   return ()=>{active=false}
  },[club.id,open,attempt])
  return <section className="club-roster">
-  <button type="button" className="secondary block" aria-expanded={open} onClick={()=>toggle(!open)}>
+  {!inline&&<button type="button" className="secondary block" aria-expanded={open} onClick={()=>toggle(!open)}>
    {open?t('Скрыть участников','Тизмени жашыруу'):t('Участники кружка','Ийримдин катышуучулары')}
-  </button>
+  </button>}
   {open&&<div aria-live="polite">
    {error?<p role="alert">{t('Список пока недоступен.','Тизме азырынча жеткиликсиз.')} <button className="link-button" type="button" onClick={()=>retry(n=>n+1)}>{t('Повторить','Кайталоо')}</button></p>
     :!rows?<p>{t('Загружаем…','Жүктөлүүдө…')}</p>
