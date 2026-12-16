@@ -46,19 +46,34 @@ const clubDB = (() => {
     async start() {
       try {
         initial = (await rpc('catalog')).data
-        if (!Array.isArray(initial?.clubs) || initial.clubs.length !== 3 || !initial.schedule) throw Error()
+        if (!initial?.counts || !initial.schedule) throw Error()
         status = 'online'
       } catch {
         initial = null
         status = 'offline'
       }
     },
-    catalog(seed) {
-      if (initial) {
-        seed.schedule = initial.schedule
-        seed.students.forEach((s,i) => s.clubs = initial.clubs[i])
+    catalog() {
+      return {counts:initial?.counts || {},schedule:initial?.schedule || {},queue:[],students:[],contacts:[],accounts:[]}
+    },
+    apply(params) {return rpc('apply',params)},
+    statuses(codes) {return rpc('status',{codes})},
+    async adminUpdates() {
+      if(!key || pending)return null
+      const row=await rpc('admin',{access_key:key})
+      return row.data
+    },
+    async review(id,decision) {
+      try{
+        const result=await rpc('review',{access_key:key,application_id:id,decision})
+        if(result.error)throw Error(result.error)
+        const data=await this.adminUpdates()
+        if(!data)throw Error('network')
+        return data
+      }catch(err){
+        if(err.message==='409')throw Error('reviewConflict')
+        throw err
       }
-      return seed
     },
     hasSession() { return Boolean(stored() || key) },
     async login(password, remember) {
@@ -96,7 +111,7 @@ const clubDB = (() => {
       if (!key || pending) throw Error('busy')
       pending = true
       try {
-        const row = await rpc('admin', {access_key:key, expected:revision, payload:data})
+        const {contacts,accounts,schedule}=data; const row = await rpc('admin', {access_key:key, expected:revision, payload:{contacts,accounts,schedule}})
         revision = row.revision
       } catch (err) {
         if (['401','403'].includes(err.message)) { forget(key); location.reload(); throw err }
