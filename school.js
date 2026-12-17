@@ -83,14 +83,14 @@ const school = (() => {
       if (!matching.length)
         return h('p',{role:'status',className:'warning'},t('Для этого класса групп нет.','Бул класс үчүн топтор жок.')+(extra?t(' Дополнительные уроки доступны только для 7–9 классов.',' Кошумча сабактар 7–9-класстар үчүн гана.'):''))
       return h('fieldset',{className:'group-list',disabled:busy},
-        h('legend',null,manual && available.length>0 && (editing || !graded) ? t('Выбери группу','Топту танда') : t('Расписание и места','Жадыбал жана орундар')),
+        h('legend',null,editing && manual && available.length>0 ? t('Выбери группу','Топту танда') : t('Расписание и места','Жадыбал жана орундар')),
         graded && !number && h('small',null,(extra?t('Дополнительные уроки для 7–9 классов. ','Кошумча сабактар 7–9-класстар үчүн. '):'')+t('При записи покажем группы твоего класса.','Катталууда классыңа ылайыктуу топтор көрсөтүлөт.')),
         ...matching.map(c=>{
           const open = c.free>0
-          const active = selected?.id===c.id
+          const active = editing && selected?.id===c.id
           const label = mixed ? c.title[lang] : c.title[lang].split(' · ').slice(1).join(' · ') || c.title[lang]
-          return h('button',{type:'button',key:c.id,disabled:!open,'aria-pressed':active,
-            onClick:()=>{choose(c.id);clear()}},
+          return h(editing?'button':'div',editing?{type:'button',key:c.id,disabled:!open,'aria-pressed':active,
+            onClick:()=>{choose(c.id);clear()}}:{key:c.id,className:'group-preview'},
             h('span',null,h('strong',null,active?'✓ '+label:label),h('small',null,days(c.days,lang)+' · '+c.start+'–'+c.end)),
             h('span',null,open ? t('Свободно','Бош орун') : t('Мест нет','Орун жок'),
               h('strong',null,Math.max(0,c.free)+' / '+c.capacity)))

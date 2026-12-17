@@ -116,3 +116,12 @@
 .cm-more{padding:14px 0;border-block:1px solid var(--edge)}
 .cm-extra{display:grid;gap:16px;margin-top:16px;min-width:0}
 .cm-form .cm-more .cm-upload{display:inline-flex}
+.cm-form .cm-identity{align-items:start}
+.cm-form .cm-identity>label,.cm-form .cm-identity>.custom-category>label{align-content:start;margin:0;line-height:1.4}
+.cm-form .cm-identity input[name=title],.cm-form .cm-identity select[name=category]{height:46px;margin:0;padding:0 12px;line-height:normal;box-sizing:border-box}
+.cm-form .cm-identity select[name=category]{appearance:none;padding-right:36px}
+.cm-identity .custom-category{gap:5px}
+.cm-identity .link-button{min-height:32px}
+.group-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--edge)}
+.group-preview:first-of-type{border-top:1px solid var(--edge)}
+.group-preview span:last-child strong{color:var(--text);font-variant-numeric:tabular-nums}

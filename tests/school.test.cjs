@@ -57,3 +57,14 @@ test('admin-created groups use the parent subject, eligibility and pricing',()=>
   assert.equal(pick('9B',added.id).ready,false)
   assert.equal(pick('9B',arab[1].id).ready,true)
 })
+
+test('seat previews are read-only until enrollment starts',()=>{
+  const groups=clubs.filter(c=>c.id.startsWith('school-arab'))
+  const React={useState:value=>[value],createElement:(tag,props,...children)=>({tag,props,children})}
+  const picker=school.useGroups(React,groups[0],{state:{clubs:groups},lang:'ru',t:ru=>ru},()=> 'Пн')
+  const preview=picker.schedules(false,false,()=>{}).children.slice(-2)
+  assert.ok(preview.every(row=>row.tag==='div' && !row.props.onClick))
+  assert.equal(preview[0].children[1].children[1].children[0],'25 / 25')
+  const buttons=picker.schedules(true,false,()=>{}).children.slice(-2)
+  assert.ok(buttons.every(row=>row.tag==='button' && typeof row.props.onClick==='function'))
+})

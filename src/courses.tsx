@@ -25,6 +25,9 @@ export default function Courses({ui}){
  const [draft,edit]=useState(null),[archive,filter]=useState(false),[busy,lock]=useState(false)
  const [image,preview]=useState(null),[error,fail]=useState(''),[success,notify]=useState('')
  const top=useRef(null)
+ const shared=draft?.shared
+ const creating=draft&&!draft.id&&!draft.parentId
+ const common=shared||creating
  const contact=ui.contacts?.find(item=>item.id===draft?.id)
  const Cover=globalThis.ClubCover
  const [expanded,expand]=useState('')
@@ -83,10 +86,14 @@ export default function Courses({ui}){
   const form=new FormData(event.currentTarget)
   const get=k=>String(form.get(k)||'').trim()
   const localized=k=>({ru:get(k),ky:get(k+'Ky')||get(k)})
+  const details=common?{title:localized('title'),description:localized('description'),category:get('category')}:
+   {title:draft.title,description:draft.description,category:draft.category}
+  if(!details.title.ru||!details.description.ru){fail(t('Заполните название и описание.','Аталышын жана сүрөттөмөнү толтуруңуз.'));return}
+  if(shared){run('subject',draft,details);return}
   const phone=get('phone').replace(/[ ()-]/g,''), whatsapp=get('whatsapp').replace(/[ ()-]/g,'')
   if([phone,whatsapp].some(value=>value&&!/^[+][1-9][0-9]{6,14}$/.test(value))){fail(t("Укажите номер с кодом страны, начиная с +.","Номерди + жана өлкө коду менен жазыңыз."));return}
   if(!draft.grades.length){fail(t("Выберите хотя бы один класс.","Кеминде бир классты тандаңыз."));return}
-  const fields={grades:draft.grades,groupNumber:Number(get('groupNumber'))||null,parentId:draft.parentId||null,contact:{phone,whatsapp},title:localized('title'),room:localized('room'),description:localized('description'),teacher:get('teacher'),category:get('category'),days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
+  const fields={grades:draft.grades,groupNumber:Number(get('groupNumber'))||null,parentId:draft.parentId||null,contact:{phone,whatsapp},...details,room:localized('room'),teacher:get('teacher'),days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
   if(fields.days&&!clubDB.schoolHours(fields)){fail(t("Пн с 16:10, вт–чт с 15:20. Окончание до 18:00 включительно.","Дүйшөмбү 16:10дон, шейшемби–бейшемби 15:20дан башталат. Аяктоо 18:00гө чейин."));return}
   if(!fields.days||fields.start>=fields.end||!fields.title.ru||!fields.teacher||!fields.room.ru||!fields.description.ru){fail(messages.invalid);return}
   run(draft.id?'update':'create',draft,fields)
@@ -112,7 +119,10 @@ export default function Courses({ui}){
   <span className="cm-expand" aria-hidden="true">{shown?'−':'+'}</span>
  </button>
  {shown&&<div className="cm-group-body">
+ <div className="cm-actions">
+ <button type="button" disabled={busy} className="secondary" onClick={()=>open({...first,shared:true})}><Pencil size={16}/>{t('Изменить кружок','Ийримди өзгөртүү')}</button>
  {!archive&&<button type="button" className="primary" disabled={busy} onClick={()=>addGroup(first)}><Plus size={16}/>{t('Добавить группу','Топ кошуу')}</button>}
+ </div>
  {list.map(c=><section className="cm-group" key={c.id}>
  <div><h3>{list.some(row=>school.title(row,lang)!==school.title(c,lang))?c.title[lang]:school.groupNumber(c)?t('Группа ','Топ ')+school.groupNumber(c):school.title(c,lang)}</h3>
  <p>{t('Классы','Класстар')} · {c.grades?.join(', ')||'7–11'}　{t('Записано','Катталды')} · {c.capacity-c.free} / {c.capacity}</p>
@@ -120,14 +130,35 @@ export default function Courses({ui}){
  <p>{c.teacher} · {c.room[lang]}</p>
  {!clubDB.schoolHours(c)&&<p className="warning">{t('Проверьте время','Убакытты текшериңиз')}</p>}</div>
  <div className="cm-actions">
- <button disabled={busy} className="secondary" onClick={()=>open(c)}><Pencil size={16}/>{t('Изменить','Өзгөртүү')}</button>
+ <button disabled={busy} className="secondary" onClick={()=>open(c)}><Pencil size={16}/>{t('Изменить группу','Топту өзгөртүү')}</button>
  <button disabled={busy} className="secondary" onClick={()=>run(archive?'restore':'archive',c)}>{archive?<Undo2 size={16}/>:<Archive size={16}/>}{archive?t('Восстановить','Калыбына келтирүү'):t('В архив','Архивге')}</button>
  <button disabled={busy} className="secondary cm-danger" onClick={()=>run('delete',c)}><Trash2 size={16}/>{t('Удалить','Өчүрүү')}</button>
  </div></section>)}
  </div>}
  </article>})}</>:<>
- <div className="cm-head"><button className="secondary" disabled={busy} onClick={()=>open(null)}><ArrowLeft size={16}/>{t('К списку','Тизмеге')}</button><h2>{draft.id?t('Изменить группу','Топту өзгөртүү'):draft.parentId?t('Новая группа','Жаңы топ'):t('Новый кружок','Жаңы ийрим')}</h2></div>
+ <div className="cm-head"><button className="secondary" disabled={busy} onClick={()=>open(null)}><ArrowLeft size={16}/>{t('К списку','Тизмеге')}</button><h2>{shared?t('Изменить кружок','Ийримди өзгөртүү'):draft.id?t('Изменить группу','Топту өзгөртүү'):draft.parentId?t('Новая группа','Жаңы топ'):t('Новый кружок','Жаңы ийрим')}</h2></div>
  <form className="cm-form panel" onSubmit={submit} onInvalidCapture={e=>{const more=e.target.closest('.cm-more');if(more)more.open=true}}>
+ {common&&<>
+ {shared&&<p className="helper">{t('Изменения применятся ко всем группам кружка, включая архивные.','Өзгөртүүлөр архивдеги топторду кошо бардык топторго колдонулат.')}</p>}
+ <div className="cm-photo">
+ {image?<img src={'data:image/webp;base64,'+image} alt=""/>:<Cover course={image===''?{...draft,cover:null}:draft} alt=""/>}
+ <div><h3>{t('Обложка','Сүрөт')}</h3><p>JPG, PNG, WebP · {t('до 10 МБ','10 МБ чейин')}</p>
+ <label className="secondary cm-upload"><ImagePlus size={18}/>{t('Выбрать фото','Сүрөт тандоо')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={async e=>{
+  const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(!file)return
+  lock(true);fail('');try{preview(await compress(file))}catch{fail(messages.photo)}finally{lock(false)}
+ }}/></label>
+ {(image||draft.cover&&image===null)&&<button type="button" className="secondary" disabled={busy} onClick={()=>preview(image?null:'')}>{image?t('Отменить замену','Артка кайтуу'):t('Убрать фото','Сүрөттү алып салуу')}</button>}
+ {error===messages.photo&&warning}</div></div>
+ <div className="cm-pair cm-identity"><label>{t('Название кружка','Ийримдин аталышы')}<input required maxLength={100} name="title" defaultValue={draft.title.ru}/></label>
+ <CourseCategory ui={ui} current={draft.category}/></div>
+ <label>{t('Описание','Сүрөттөмө')}<textarea name="description" required maxLength={1600} rows={4} defaultValue={draft.description.ru}/></label>
+ <details><summary>{t('Перевод на кыргызский · по желанию','Кыргызча котормо · милдеттүү эмес')}</summary>
+ <label>Аталышы<input name="titleKy" maxLength={100} defaultValue={draft.title.ky===draft.title.ru?'':draft.title.ky}/></label>
+ <label>Сүрөттөмө<textarea name="descriptionKy" rows={4} maxLength={1600} defaultValue={draft.description.ky===draft.description.ru?'':draft.description.ky}/></label>
+ </details>
+ </>}
+ {!shared&&<>
+ {creating&&<h3>{t('Первая группа','Биринчи топ')}</h3>}
  {draft.title[lang]&&<div><h3>{draft.title[lang]}</h3><p className="helper">{draft.teacher} · {draft.room[lang]}</p></div>}
  <div className="cm-pair">
  <label>{t('Номер группы','Топтун номери')}<input type="number" name="groupNumber" min={1} max={99} required={!!draft.parentId} defaultValue={draft.groupNumber??''} placeholder={t('Без номера','Номерсиз')}/></label>
@@ -142,20 +173,8 @@ export default function Courses({ui}){
  <div className="cm-pair"><label>{t('Начало','Башталышы')}<input required name="start" type="time" min={draft.days&1?"16:10":"15:20"} max="17:59" defaultValue={draft.start}/></label>
  <label>{t('Окончание','Аякташы')}<input required name="end" type="time" min={draft.days&1?"16:11":"15:21"} max="18:00" defaultValue={draft.end}/></label></div>
  <details className="cm-more" open={!draft.id&&!draft.parentId}>
- <summary>{t('Преподаватель, кабинет, контакты и описание','Мугалим, кабинет, байланыш жана сүрөттөмө')}</summary>
+ <summary>{t('Преподаватель, кабинет и контакты','Мугалим, кабинет жана байланыш')}</summary>
  <div className="cm-extra">
- <div className="cm-photo">
- {image?<img src={'data:image/webp;base64,'+image} alt=""/>:<Cover course={image===''?{...draft,cover:null}:draft} alt=""/>}
- <div><h3>{t('Обложка','Сүрөт')}</h3><p>JPG, PNG, WebP · {t('до 10 МБ','10 МБ чейин')}</p>
- <label className="secondary cm-upload"><ImagePlus size={18}/>{t('Выбрать фото','Сүрөт тандоо')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={async e=>{
-  const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(!file)return
-  lock(true);fail('');try{preview(await compress(file))}catch{fail(messages.photo)}finally{lock(false)}
- }}/></label>
- {(image||draft.cover&&image===null)&&<button type="button" className="secondary" disabled={busy} onClick={()=>preview(image?null:'')}>{image?t('Отменить замену','Артка кайтуу'):t('Убрать фото','Сүрөттү алып салуу')}</button>}
- {error===messages.photo&&warning}</div></div>
- <div className="cm-pair"><label>{t('Название без классов и номера','Класс жана номери жок аталышы')}<input required maxLength={100} name="title" defaultValue={draft.title.ru}/></label>
- <CourseCategory ui={ui} current={draft.category}/></div>
- <label>{t('Описание','Сүрөттөмө')}<textarea name="description" required maxLength={1600} rows={4} defaultValue={draft.description.ru}/></label>
  <div className="cm-pair"><label>{t('Преподаватель (кириллицей)','Мугалим (кириллица)')}<input name="teacher" required maxLength={120} defaultValue={draft.teacher}/></label>
  <label>{t('Кабинет или место','Кабинет же жай')}<input name="room" required maxLength={100} defaultValue={draft.room.ru}/></label></div>
  <div className="cm-pair">
@@ -163,10 +182,10 @@ export default function Courses({ui}){
   <label>WhatsApp<input name="whatsapp" type="tel" placeholder="+996" maxLength={30} defaultValue={contact?.whatsapp||""}/></label>
  </div>
  <p className="helper">{t("Номера видны всем в карточке кружка. Очистите поле, чтобы скрыть номер.","Номерлер ийримдин карточкасында баарына көрүнөт. Номерди жашыруу үчүн талааны тазалаңыз.")}</p>
- <details><summary>{t('Перевод на кыргызский · по желанию','Кыргызча котормо · милдеттүү эмес')}</summary>
- {['title','room','description'].map((k,i)=>{const Element=i===2?'textarea':'input';return <label key={k}>{['Аталышы','Өтүүчү жер','Сүрөттөмө'][i]}<Element maxLength={i===2?1600:100} name={k+'Ky'} defaultValue={draft[k].ky===draft[k].ru?'':draft[k].ky}/></label>})}</details>
+ <label>Өтүүчү жер · {t('по желанию','милдеттүү эмес')}<input name="roomKy" maxLength={100} defaultValue={draft.room.ky===draft.room.ru?'':draft.room.ky}/></label>
  </div></details>
- {warning}<div className="cm-actions"><button className="primary" disabled={busy}>{busy?t('Обработка…','Күтүңүз…'):t('Сохранить','Сактоо')}</button>
+ </>}
+ {warning}<div className="cm-actions"><button className="primary" disabled={busy}>{busy?t('Обработка…','Күтүңүз…'):shared?t('Сохранить для всех групп','Бардык топтор үчүн сактоо'):t('Сохранить','Сактоо')}</button>
  <button type="button" className="secondary" disabled={busy} onClick={()=>open(null)}>{t('Отмена','Жокко чыгаруу')}</button></div>
  </form></>}
  </div>
