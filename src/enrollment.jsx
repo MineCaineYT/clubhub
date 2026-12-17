@@ -22,11 +22,35 @@ function ApplyForm({club,t}){
  return <form className="ch-form" onSubmit={async e=>{
  e.preventDefault();if(busy)return
  const data=Object.fromEntries(new FormData(e.currentTarget))
+ const namePattern=/^[А-Яа-яЁёҮүҢңӨө]+(?:[ ’'-][А-Яа-яЁёҮүҢңӨө]+)*$/
+ for(const key of ["given_name","family_name"]){
+  data[key]=data[key].normalize("NFC").trim().replace(/\s+/g," ")
+  if(!namePattern.test(data[key])){
+   setError(t("Введи имя и фамилию кириллицей, без латинских букв и цифр.","Атыңды жана фамилияңды латын тамгалары жана сандарсыз кириллица менен жаз."))
+   e.currentTarget.elements[key].focus()
+   return
+  }
+ }
+ data.school_class=data.school_class.trim().toUpperCase().replace(/^(10|11|[7-9])\s+/,"$1")
+ if(!/^(?:[7-9]|10|11)[А-ЯЁҮҢӨ]$/.test(data.school_class)){
+  setError(t("Укажи класс от 7 до 11 и одну букву кириллицей, например 7А или 11Б.","7ден 11ге чейинки классты жана бир кирилл тамгасын жаз. Мисалы, 7А же 11Б."))
+  e.currentTarget.elements.school_class.focus()
+  return
+ }
  const signature=JSON.stringify(data)
  if(ticket.current?.signature!==signature)ticket.current={signature,code:crypto.randomUUID()}
  const id=ticket.current.code
  setBusy(true);setError("")
  try{
+ const conflict=await clubDB.enrollmentConflict(club.id,data)
+ if(conflict){
+  const lang=t("ru","ky")
+  const title=conflict.title[lang]||conflict.title.ru
+  const when=gl(conflict.days,lang)+" · "+conflict.start+"–"+conflict.end
+  setError(t("Не получается записаться. В это время уже есть занятие в кружке «"+title+"» ("+when+"). Выбери другое время.",
+   "Бул убакта «"+title+"» ийриминде сабак бар ("+when+"). Башка убакытты танда."))
+  return
+ }
  const result=await clubDB.apply({...data,target:club.id,code:id})
  if(!result.ok){setError(messages[result.error]||messages.invalid);return}
  rememberCode(id);setSent(true)
@@ -34,13 +58,14 @@ function ApplyForm({club,t}){
  finally{setBusy(false)}
  }}>
  <h3>{t("Заявка на запись","Катталууга өтүнмө")}</h3>
- <label>{t("Имя","Аты")}<input name="given_name" required maxLength={50} autoComplete="given-name"/></label>
- <label>{t("Фамилия","Фамилиясы")}<input name="family_name" required maxLength={50} autoComplete="family-name"/></label>
- <label>{t("Класс","Класс")}<input name="school_class" required placeholder="7А" maxLength={5}/></label>
+ <label>{t("Имя (кириллицей)","Аты (кириллица)")}<input name="given_name" required maxLength={50} autoComplete="given-name"/></label>
+ <label>{t("Фамилия (кириллицей)","Фамилиясы (кириллица)")}<input name="family_name" required maxLength={50} autoComplete="family-name"/></label>
+ <label>{t("Класс (7–11 с буквой)","Класс (7–11, тамгасы менен)")}<input name="school_class" required placeholder="7А, 9Б, 11В" maxLength={12}/></label>
 
+ <p className="helper">{t("По имени, фамилии и классу проверим, не совпадает ли время занятий.","Аты-жөнү жана классы боюнча сабактардын убактысын текшеребиз.")}</p>
  <p className="helper">{t("Имя, фамилия, кружок и статус будут видны всем в списке последних 50 заявок.","Аты-жөнү, ийрим жана өтүнмөнүн абалы акыркы 50 өтүнмөнүн тизмесинде баарына көрүнөт.")}</p>
  {error&&<p className="warning" role="alert">{error}</p>}
- <button className="primary" disabled={busy}>{busy?t("Отправляем…","Жөнөтүлүүдө…"):t("Отправить заявку","Өтүнмө жөнөтүү")}</button>
+ <button className="primary" disabled={busy}>{busy?t("Проверяем расписание…","Жадыбалды текшерүүдөбүз…"):t("Отправить заявку","Өтүнмө жөнөтүү")}</button>
  </form>
 }
 function RecentApplications({ui:{t,lang,state}}){
@@ -69,7 +94,7 @@ function RecentApplications({ui:{t,lang,state}}){
   document.addEventListener("visibilitychange",refresh)
   return()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh)}
  },[])
- const labels={pending:t("На рассмотрении","Каралууда"),approved:t("Одобрено","Жактырылды"),rejected:t("Отклонено","Четке кагылды")}
+ const labels={removed:t("Запись отменена","Каттоо жокко чыгарылды"),pending:t("На рассмотрении","Каралууда"),approved:t("Одобрено","Жактырылды"),rejected:t("Отклонено","Четке кагылды")}
  const normalize=value=>value.normalize("NFC").toLowerCase().replace(/ё/g,"е")
  const terms=normalize(mode==="local"?"":query).split(/\s+/).filter(Boolean)
  const items=(rows||[]).map(item=>{

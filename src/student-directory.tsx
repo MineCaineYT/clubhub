@@ -1,54 +1,59 @@
 "use client";
+import {useState} from "react";
 
-import { useState } from "react";
-import { Search } from "lucide-react";
-import type { StudentSummary } from "../lib/student-search";
-import { ErrorLine, type Ui } from "./ui";
-import { errorCode, requestData } from "./role-panels";
+type Student = {id:string;name:string;surname:string;grade:string;clubs:string[]};
+type DirectoryUI = {
+ students:Student[];state:{clubs:{id:string;archived?:boolean;title:Record<string,string>}[]};
+ lang:string;t:(ru:string,ky:string)=>string;busy:boolean;
+ removeStudent:(id:string,club:string)=>Promise<boolean>;
+};
 
-type Result = Pick<StudentSummary, "name" | "surname" | "clubs"> & Partial<Pick<StudentSummary, "grade" | "id">>;
-type Results = {students: Result[]; truncated: boolean};
-
-export default function StudentDirectory({ ui, publicView = false }: {ui: Ui; publicView?: boolean}) {
-  const {state, lang, t} = ui;
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Results | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const clubTitles = new Map(state.clubs.map(club => [club.id, club.title[lang]]));
-
-  return <div className="admin-content role-sections">
-    <form className="panel narrow" onSubmit={async event => {
-      event.preventDefault();
-      setResults(null);
-      setBusy(true);
-      setError("");
-      try {
-        setResults(await requestData<Results>("/api/students", {query, publicView}));
-      } catch (error) {
-        setError(errorCode(error));
-      } finally {
-        setBusy(false);
-      }
-    }}>
-      {publicView ? <p>{t("Введи имя и фамилию полностью в любом порядке, чтобы увидеть подтверждённые кружки.",
-        "Ырасталган ийримдерди көрүү үчүн атын жана фамилиясын каалаган тартипте толук жаз.")}</p> : <h2>{t("Поиск учеников по записи в кружки", "Ийримдерге катталган окуучуларды издөө")}</h2>}
-      <label>{t("Имя и фамилия ученика", "Окуучунун аты-жөнү")}
-        <input type="search" value={query} required minLength={3} maxLength={121} autoComplete="off" disabled={busy}
-          onChange={event => {setQuery(event.target.value); setResults(null); setError("");}}/>
-      </label>
-      <button className="primary" disabled={busy || query.trim().length < 3 || (publicView && !/\S\s+\S/.test(query))}><Search size={16}/>{t("Найти", "Издөө")}</button>
-    </form>
-    <ErrorLine error={error} t={t}/>
-    {results && <div aria-live="polite" className="records">
-      {!results.students.length && <p>{t("Учеников с подтверждёнными записями не найдено.", "Катталуусу ырасталган окуучулар табылган жок.")}</p>}
-      {results.students.map((student, index) => <article className="panel" key={student.id ?? index}>
-        <h3>{student.name} {student.surname}</h3>
-        {student.grade && <p>{t("Класс", "Класс")} · {student.grade}</p>}
-        <ul className="role-list">{student.clubs.map(id => <li key={id}>{clubTitles.get(id)}</li>)}</ul>
-      </article>)}
-      {results.truncated && publicView && <p>{t("Показаны первые 50 совпадений.", "Алгачкы 50 жыйынтык көрсөтүлдү.")}</p>}
-      {results.truncated && !publicView && <p>{t("Уточни имя или фамилию, чтобы сузить поиск.", "Издөөнү тактоо үчүн окуучунун атын же фамилиясын толук жаз.")}</p>}
-    </div>}
-  </div>;
+export default function StudentDirectory({ui}:{ui:DirectoryUI}){
+ const {t,lang,state,students}=ui
+ const [busy,setBusy]=useState(false)
+ const [notice,setNotice]=useState("")
+ const [error,setError]=useState("")
+ const [filter,setFilter]=useState("")
+ const sorted=[...students].sort((a,b)=>
+  (a.surname+" "+a.name).localeCompare(b.surname+" "+b.name,lang))
+ async function remove(student:Student,id:string,title:string){
+  const who=student.surname+" "+student.name+" ("+student.grade+")"
+  if(busy||ui.busy||!window.confirm(t(
+   "Исключить "+who+" из кружка «"+title+"»? Остальные кружки сохранятся.",
+   who+" окуучусун «"+title+"» ийриминен чыгарасызбы? Башка ийримдери сакталат."
+  )))return
+  setBusy(true);setError("");setNotice("")
+  try{
+   const ok=await ui.removeStudent(student.id,id)
+   setNotice(ok?t(who+" больше не в кружке «"+title+"».",who+" «"+title+"» ийриминен чыгарылды."):
+    t("Список изменился. Проверьте обновлённые данные.","Тизме өзгөрдү. Маалыматты текшериңиз."))
+  }catch(e){
+   setError(e instanceof Error&&e.message==="404"
+    ?t("Исключение пока не подключено. Выполните remove-student.sql в Supabase.","Supabase кызматында remove-student.sql файлын иштетиңиз.")
+    :t("Не удалось подтвердить изменение. Обновите страницу и проверьте список.","Өзгөрүү ырасталган жок. Баракты жаңыртып, тизмени текшериңиз."))
+  }finally{setBusy(false)}
+ }
+ return <div className="admin-content group-rolls">
+  <label>{t("Кружок","Ийрим")}
+   <select value={filter} onChange={e=>setFilter(e.target.value)}>
+    <option value="">{t("Все кружки","Бардык ийримдер")}</option>
+    {state.clubs.map(c=><option key={c.id} value={c.id}>{c.title[lang]||c.title.ru}</option>)}
+   </select>
+  </label>
+  {notice&&<p role="status">{notice}</p>}
+  {error&&<p className="warning" role="alert">{error}</p>}
+  {state.clubs.filter(c=>!filter||c.id===filter).map(c=>{
+   const title=c.title[lang]||c.title.ru
+   const members=sorted.filter(s=>s.clubs.includes(c.id))
+   return <section className="panel" key={c.id}>
+    <h2>{title} · {members.length}{c.archived&&t(" · Архив"," · Архив")}</h2>
+    {!members.length&&<p>{t("Пока нет участников.","Азырынча катышуучулар жок.")}</p>}
+    <ul>{members.map(s=><li key={s.id}>
+     <span><strong>{s.surname} {s.name}</strong> · {s.grade}</span>
+     <button type="button" className="secondary" disabled={busy||ui.busy}
+      onClick={()=>remove(s,c.id,title)}>{t("Исключить","Чыгаруу")}</button>
+    </li>)}</ul>
+   </section>
+  })}
+ </div>
 }

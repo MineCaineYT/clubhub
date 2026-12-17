@@ -3,7 +3,7 @@ import Courses from "./courses";
 
 import {Password} from "./password";
 import { useState } from "react";
-import { Check, Inbox, LogOut, Phone, Search, Settings2, ShieldCheck } from "lucide-react";
+import { Check, Inbox, LogOut, Search, Users, Settings2, ShieldCheck } from "lucide-react";
 import { days, dayList } from "../lib/clubs";
 
 import { PasswordSetup } from "./role-panels";
@@ -38,7 +38,7 @@ export default function Admin({ ui }: {ui: Ui}) {
       <div className="tabs admin-tabs" role="group" aria-label={t("Разделы администратора", "Администратордун бөлүмдөрү")}>
         <button aria-pressed={tab==="queue"} onClick={() => setTab("queue")}><Inbox/>{t("Заявки", "Өтүнмөлөр")} ({state.queue.length})</button>
         <button aria-pressed={tab==="edit"} onClick={() => setTab("edit")}><Settings2/>{t("Кружки", "Ийримдер")}</button>
-        <button aria-pressed={tab==="students"} onClick={() => setTab("students")}><Search/>{t("Ученики", "Окуучулар")}</button>
+        <button aria-pressed={tab==="students"} onClick={() => setTab("students")}><Users/>{t("Ученики", "Окуучулар")}</button>
       </div>
       {tab === "queue" ? <ApplicationQueue ui={ui}/> : tab === "edit" ? <Courses ui={ui}/> : <StudentDirectory ui={ui}/>}
     </>}
@@ -54,7 +54,7 @@ function ApplicationQueue({ ui }: {ui: Ui}) {
   const entries = state.queue.flatMap(request => {
     const club = state.clubs.find(club => club.id === request.club);
     if (!club || ![request.name, request.surname, request.grade, club.title[lang]].join(" ").toLowerCase().includes(term)) return [];
-    return [{ request, club }];
+    return [{ request, club, conflict: clubDB.reviewConflict(request,club,ui) }];
   });
 
   return <div className="admin-content">
@@ -69,16 +69,17 @@ function ApplicationQueue({ ui }: {ui: Ui}) {
       <h2>{term ? t("Ничего не найдено", "Эч нерсе табылган жок") : t("Новых заявок нет", "Жаңы өтүнмө жок")}</h2>
       {term && <button className="secondary" onClick={() => setQuery("")}>{t("Очистить поиск", "Издөөнү тазалоо")}</button>}
     </div> : <div className="queue admin-queue">
-      {entries.map(({ request, club }) => <article className="panel admin-request" key={request.id}>
+      {entries.map(({ request, club, conflict }) => <article className="panel admin-request" key={request.id}>
         <div>
           <small className="status pending">{request.kind === "join" ? t("Запись", "Катталуу") : t("Отмена", "Чыгуу")}</small>
           <h3>{request.name} {request.surname}</h3>
           <p>{t("Класс", "Класс")} · {request.grade}</p>
           <p><strong>{club.title[lang]}</strong> · {dayList(club.days, lang)} · {club.start}–{club.end}</p>
+          {conflict && <p className="warning">{conflict.message} · {dayList(conflict.days,lang)}</p>}
           {request.note && <p className="note"><b>{t("Причина отмены", "Чыгуу себеби")}</b> · {request.note}</p>}
         </div>
         <div className="button-row">
-          <button disabled={busy} className="primary" onClick={() => mutate({action:"review",id:request.id,decision:"approved"})}><Check size={16}/>{t("Одобрить", "Жактыруу")}</button>
+          <button disabled={busy || conflict?.blocked} className="primary" onClick={() => mutate({action:"review",id:request.id,decision:"approved"})}><Check size={16}/>{t("Одобрить", "Жактыруу")}</button>
           <button disabled={busy} className="secondary" onClick={() => mutate({action:"review",id:request.id,decision:"rejected"})}>{t("Отклонить", "Четке кагуу")}</button>
         </div>
       </article>)}
