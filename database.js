@@ -9,7 +9,14 @@ const clubDB = (() => {
       method: 'POST', headers: {apikey, 'Content-Type':'application/json'},
       body: JSON.stringify(params), cache: 'no-store', signal: AbortSignal.timeout(10000)
     })
-    if (!res.ok) throw Error(String(res.status))
+    if (!res.ok) {
+      const error = Error(String(res.status))
+      if (name === 'teacher_contact') {
+        const body = await res.json().catch(() => null)
+        if (/^(PGRST[0-9]{3}|[0-9A-Z]{5})$/.test(body?.code || '')) error.code = body.code
+      }
+      throw error
+    }
     return res.json()
   }
 

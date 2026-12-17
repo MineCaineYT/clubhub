@@ -3,15 +3,26 @@ function ContactIcon({size}){
 }
 function TeacherContact({club,t}){
  const [contact,setContact]=Wo.useState(null)
+ const [attempt,retry]=Wo.useState(0)
  Wo.useEffect(()=>{
   let active=true
+  setContact(null)
   clubDB.teacherContact(club.id).then(value=>{
    if(active)setContact(value||{})
-  }).catch(()=>{if(active)setContact(false)})
+  }).catch(error=>{
+   if(!active)return
+   const http=/^[45][0-9]{2}$/.test(error.message)
+   const code=http?[error.message,error.code].filter(Boolean).join(" · "):
+    error.name==="TimeoutError"?"TIMEOUT":error.name==="SyntaxError"?"JSON":"NETWORK"
+   setContact({error:code})
+  })
   return ()=>{active=false}
- },[club.id])
+ },[club.id,attempt])
  if(contact===null)return t("Загрузка…","Жүктөлүүдө…")
- if(!contact)return t("Не удалось загрузить","Жүктөлгөн жок")
+ if(contact.error)return <span className="teacher-numbers" role="status">
+  <span>{t("Не удалось загрузить","Жүктөлгөн жок")} ({contact.error})</span>
+  <button type="button" className="link-button" onClick={()=>retry(n=>n+1)}>{t("Повторить","Кайталоо")}</button>
+ </span>
  const valid=value=>/^\+[1-9]\d{6,14}$/.test(value)
  const phone=valid(contact.phone)?contact.phone:null
  const whatsapp=valid(contact.whatsapp)?contact.whatsapp:null
