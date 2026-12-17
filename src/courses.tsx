@@ -2,7 +2,7 @@ import {useState,useRef} from "react";
 import {Plus, Pencil, Trash2, Archive, Undo2, ImagePlus, ArrowLeft} from "lucide-react";
 import {days,dayList} from "../lib/clubs";
 
-const blank={id:null,title:{ru:"",ky:""},room:{ru:"",ky:""},description:{ru:"",ky:""},teacher:"",category:"sport",days:0,start:"16:10",end:"17:10",capacity:12};
+const blank={id:null,title:{ru:"",ky:""},room:{ru:"",ky:""},description:{ru:"",ky:""},teacher:"",category:"sport",days:0,start:"16:10",end:"17:10",capacity:25};
 async function compress(file){
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)throw Error()
  const img=await createImageBitmap(file)
@@ -27,13 +27,27 @@ export default function Courses({ui}){
  const top=useRef(null)
  const contact=ui.contacts?.find(item=>item.id===draft?.id)
  const Cover=globalThis.ClubCover
+ const [expanded,expand]=useState('')
  const rows=state.clubs.filter(c=>!!c.archived===archive)
+ const families=Array.from(new Set(rows.map(school.family)))
+ const allowed=['school-english','school-kyrgyz','school-chemistry'].includes(school.family(draft))?[7,8,9]:[7,8,9,10,11]
+ function addGroup(c){
+  const siblings=state.clubs.filter(row=>school.family(row)===school.family(c))
+  const num=1+Math.max(1,...siblings.map(row=>Number(school.groupNumber(row))||0))
+  open({...c,id:null,subjectKey:school.family(c),parentId:c.id,groupNumber:num,
+    days:0,capacity:25,free:25,cover:null})
+ }
 
  function open(c){
-  edit(c?{...c,days:c.days&15}:null);preview(null);fail('');notify('')
+  edit(c?{...c,days:c.days&15,grades:c.grades||[7,8,9,10,11],
+    title:{ru:school.title(c,'ru'),ky:school.title(c,'ky')}}:null);preview(null);fail('');notify('')
   requestAnimationFrame(()=>top.current?.scrollIntoView({block:'start'}))
  }
  const messages={
+  group_duplicate:t("Для этих классов такая группа уже есть, в том числе в архиве. Укажите другой номер.","Бул класстар үчүн мындай топ бар. Башка номерди көрсөтүңүз."),
+  grade_in_use:t("У исключаемого класса есть заявки или зачисленные ученики. Сначала проверьте списки.","Бул класста өтүнмөлөр же катталган окуучулар бар. Адегенде тизмени текшериңиз."),
+  invalid_grades:t("Дополнительные уроки доступны для 7–9 классов.","Кошумча сабактар 7–9-класстар үчүн."),
+  missing:t("Группа изменилась. Обновите страницу.","Топ өзгөрдү. Баракты жаңыртыңыз."),
   teacher_conflict:t("У преподавателя уже есть занятие в это время.","Мугалимдин бул убакта сабагы бар."),invalid_teacher:t("Введите имя преподавателя кириллицей.","Мугалимдин аты-жөнүн кириллица менен жазыңыз."),
   invalid:t('Заполни поля, выбери дни и проверь время.','Талааларды толтуруп, күндөрдү жана убакытты текшер.'),
   photo:t('Выбери JPG, PNG или WebP до 10 МБ.','10 МБ чейинки JPG, PNG же WebP танда.'),
@@ -46,19 +60,21 @@ export default function Courses({ui}){
   if(busy)return
   const warning=clubDB.teacherWarning(ui,operation,c,fields)
   if(warning){fail(warning);return}
-  if(operation==='delete'&&!confirm(t('Удалить кружок без возможности восстановления?','Ийримди биротоло өчүрөсүзбү?')+'\n'+c.title[lang]))return
+  if(operation==='delete'&&!confirm(t('Удалить группу без возможности восстановления?','Ийримди биротоло өчүрөсүзбү?')+'\n'+c.title[lang]))return
   if(operation==='archive'&&!confirm(t('Убрать из каталога и закрыть запись? Заявки сохранятся.','Каталогдон алып, каттоону жабасызбы? Өтүнмөлөр сакталат.')+'\n'+c.title[lang]))return
   lock(true);fail('');notify('')
   try{
    const result=await ui.course(operation,c.id,fields,fields?image:null)
    if(result.contactFailed){
-    edit({...c,id:result.id});preview(null)
+    edit({...c,parentId:null,id:result.id});preview(null)
     fail(t("Не удалось подтвердить сохранение категории и контактов. Повторите сохранение.","Багыт жана байланыш маалыматтары сакталганы ырасталган жок. Кайра сактаңыз."))
     return
    }
    open(null)
-   if(operation==='restore'||operation==='create')filter(false)
-   notify(({delete:t('Кружок удалён','Ийрим өчүрүлдү'),archive:t('Кружок в архиве','Ийрим архивде'),restore:t('Кружок восстановлен','Ийрим калыбына келтирилди')})[operation]||t('Кружок сохранён','Ийрим сакталды'))
+   if(operation==='restore'||operation==='create'){
+    filter(false);expand(school.family(c)||result.id)
+   }
+   notify(({delete:t('Группа удалена','Ийрим өчүрүлдү'),archive:t('Группа в архиве','Ийрим архивде'),restore:t('Группа восстановлена','Ийрим калыбына келтирилди')})[operation]||t('Изменения сохранены','Ийрим сакталды'))
   }catch(e){fail(messages[e.message]||messages.network);if(!draft)top.current?.scrollIntoView()}
   finally{lock(false)}
  }
@@ -69,30 +85,65 @@ export default function Courses({ui}){
   const localized=k=>({ru:get(k),ky:get(k+'Ky')||get(k)})
   const phone=get('phone').replace(/[ ()-]/g,''), whatsapp=get('whatsapp').replace(/[ ()-]/g,'')
   if([phone,whatsapp].some(value=>value&&!/^[+][1-9][0-9]{6,14}$/.test(value))){fail(t("Укажите номер с кодом страны, начиная с +.","Номерди + жана өлкө коду менен жазыңыз."));return}
-  const fields={contact:{phone,whatsapp},title:localized('title'),room:localized('room'),description:localized('description'),teacher:get('teacher'),category:get('category'),days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
+  if(!draft.grades.length){fail(t("Выберите хотя бы один класс.","Кеминде бир классты тандаңыз."));return}
+  const fields={grades:draft.grades,groupNumber:Number(get('groupNumber'))||null,parentId:draft.parentId||null,contact:{phone,whatsapp},title:localized('title'),room:localized('room'),description:localized('description'),teacher:get('teacher'),category:get('category'),days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
   if(fields.days&&!clubDB.schoolHours(fields)){fail(t("Пн с 16:10, вт–чт с 15:20. Окончание до 18:00 включительно.","Дүйшөмбү 16:10дон, шейшемби–бейшемби 15:20дан башталат. Аяктоо 18:00гө чейин."));return}
   if(!fields.days||fields.start>=fields.end||!fields.title.ru||!fields.teacher||!fields.room.ru||!fields.description.ru){fail(messages.invalid);return}
   run(draft.id?'update':'create',draft,fields)
  }
  const warning=error&&<p role="alert" className="warning">{error}</p>
  return <div ref={top} className="cm">
- {!draft?<><div className="cm-head"><h2>{t('Кружки','Ийримдер')} · {rows.length}</h2>
+ {!draft?<><div className="cm-head"><h2>{t('Кружки','Ийримдер')} · {families.length}</h2>
  <button className="primary" disabled={busy} onClick={()=>open(blank)}><Plus size={18}/>{t('Добавить кружок','Ийрим кошуу')}</button></div>
  <a className="link-button" href="?panel=conflicts" onClick={ev=>{ev.preventDefault();ui.navigate("conflicts")}}>{t("Пересечения расписания","Жадыбалдагы дал келүүлөр")}</a>
  <div className="chips">{[false,true].map(v=><button key={String(v)} disabled={busy} aria-pressed={archive===v} onClick={()=>{filter(v);fail('');notify('')}}>{v?t('Архив','Архив'):t('В каталоге','Каталогдо')}</button>)}</div>
  {success&&<p className="info" role="status">{success}</p>}{warning}
  {!rows.length&&<p className="panel">{archive?t('Архив пуст','Архив бош'):t('Добавьте первый кружок','Биринчи ийримди кошуңуз')}</p>}
- {rows.map(c=><article className="cm-row panel" key={c.id}>
- <Cover course={c} alt=""/>
- <div><h3>{c.title[lang]}</h3><p>{clubCategories.byId[c.category]?.[lang]} · {c.teacher} · {c.room[lang]}</p>
- <p>{dayList(c.days,lang)} · {c.start}–{c.end} · {t('Записано','Катталды')} {c.capacity-c.free}/{c.capacity}</p>{!clubDB.schoolHours(c)&&<p className="warning">{t("Проверьте дни и время","Күндөрдү жана убакытты текшериңиз")}</p>}</div>
+ {families.map(key=>{
+ const list=rows.filter(c=>school.family(c)===key)
+ const first=list[0],shown=expanded===key
+ const name=[...new Set(list.map(c=>school.title(c,lang)))].join(' / ')
+ const total=list.reduce((sum,c)=>sum+c.capacity,0)
+ const free=list.reduce((sum,c)=>sum+c.free,0)
+ return <article className="panel cm-family" key={key}>
+ <button type="button" className="cm-family-head" aria-expanded={shown} onClick={()=>expand(shown?'':key)}>
+  <Cover course={first} alt=""/>
+  <span><strong>{name}</strong><small>{t('Групп','Топтор')} · {list.length}　{t('Свободно','Бош орун')} · {free} / {total}</small></span>
+  <span className="cm-expand" aria-hidden="true">{shown?'−':'+'}</span>
+ </button>
+ {shown&&<div className="cm-group-body">
+ {!archive&&<button type="button" className="primary" disabled={busy} onClick={()=>addGroup(first)}><Plus size={16}/>{t('Добавить группу','Топ кошуу')}</button>}
+ {list.map(c=><section className="cm-group" key={c.id}>
+ <div><h3>{list.some(row=>school.title(row,lang)!==school.title(c,lang))?c.title[lang]:school.groupNumber(c)?t('Группа ','Топ ')+school.groupNumber(c):school.title(c,lang)}</h3>
+ <p>{t('Классы','Класстар')} · {c.grades?.join(', ')||'7–11'}　{t('Записано','Катталды')} · {c.capacity-c.free} / {c.capacity}</p>
+ <p>{dayList(c.days,lang)} · {c.start}–{c.end}</p>
+ <p>{c.teacher} · {c.room[lang]}</p>
+ {!clubDB.schoolHours(c)&&<p className="warning">{t('Проверьте время','Убакытты текшериңиз')}</p>}</div>
  <div className="cm-actions">
  <button disabled={busy} className="secondary" onClick={()=>open(c)}><Pencil size={16}/>{t('Изменить','Өзгөртүү')}</button>
  <button disabled={busy} className="secondary" onClick={()=>run(archive?'restore':'archive',c)}>{archive?<Undo2 size={16}/>:<Archive size={16}/>}{archive?t('Восстановить','Калыбына келтирүү'):t('В архив','Архивге')}</button>
  <button disabled={busy} className="secondary cm-danger" onClick={()=>run('delete',c)}><Trash2 size={16}/>{t('Удалить','Өчүрүү')}</button>
- </div></article>)}</>:<>
- <div className="cm-head"><button className="secondary" disabled={busy} onClick={()=>open(null)}><ArrowLeft size={16}/>{t('К списку','Тизмеге')}</button><h2>{draft.id?t('Редактирование кружка','Ийримди өзгөртүү'):t('Новый кружок','Жаңы ийрим')}</h2></div>
- <form className="cm-form panel" onSubmit={submit}>
+ </div></section>)}
+ </div>}
+ </article>})}</>:<>
+ <div className="cm-head"><button className="secondary" disabled={busy} onClick={()=>open(null)}><ArrowLeft size={16}/>{t('К списку','Тизмеге')}</button><h2>{draft.id?t('Изменить группу','Топту өзгөртүү'):draft.parentId?t('Новая группа','Жаңы топ'):t('Новый кружок','Жаңы ийрим')}</h2></div>
+ <form className="cm-form panel" onSubmit={submit} onInvalidCapture={e=>{const more=e.target.closest('.cm-more');if(more)more.open=true}}>
+ {draft.title[lang]&&<div><h3>{draft.title[lang]}</h3><p className="helper">{draft.teacher} · {draft.room[lang]}</p></div>}
+ <div className="cm-pair">
+ <label>{t('Номер группы','Топтун номери')}<input type="number" name="groupNumber" min={1} max={99} required={!!draft.parentId} defaultValue={draft.groupNumber??''} placeholder={t('Без номера','Номерсиз')}/></label>
+ <label>{t('Количество мест','Орундардын саны')}<input name="capacity" type="number" required min={1} max={500} defaultValue={draft.capacity}/></label>
+ </div>
+ <fieldset><legend>{t('Для каких классов','Кайсы класстар үчүн')}</legend>
+ <div className="days cm-grades">{allowed.map(n=><button type="button" key={n} aria-pressed={draft.grades.includes(n)}
+ onClick={()=>edit({...draft,grades:draft.grades.includes(n)?draft.grades.filter(g=>g!==n):[...draft.grades,n].sort((a,b)=>a-b)})}>{n}</button>)}</div></fieldset>
+ {state.clubs.some(c=>c.id===draft.id&&(c.days&~15))&&<p className="warning">{t("При сохранении занятия с пятницы по воскресенье будут убраны. Проверьте выбранные дни.","Сактаганда жума, ишемби жана жекшемби күндөрү алынып салынат. Күндөрдү текшериңиз.")}</p>}
+ <fieldset><legend>{t('Дни занятий','Сабак күндөрү')}</legend><div className="days">{days[lang].slice(0,4).map((d,i)=><button key={i} type="button" aria-pressed={!!(draft.days&1<<i)} onClick={()=>edit({...draft,days:draft.days^(1<<i)})}>{d}</button>)}</div></fieldset>
+ <p className="helper">{t("Пн с 16:10, вт–чт с 15:20. Окончание до 18:00 включительно.","Дүйшөмбү 16:10дон, шейшемби–бейшемби 15:20дан башталат. Аяктоо 18:00гө чейин.")}</p>
+ <div className="cm-pair"><label>{t('Начало','Башталышы')}<input required name="start" type="time" min={draft.days&1?"16:10":"15:20"} max="17:59" defaultValue={draft.start}/></label>
+ <label>{t('Окончание','Аякташы')}<input required name="end" type="time" min={draft.days&1?"16:11":"15:21"} max="18:00" defaultValue={draft.end}/></label></div>
+ <details className="cm-more" open={!draft.id&&!draft.parentId}>
+ <summary>{t('Преподаватель, кабинет, контакты и описание','Мугалим, кабинет, байланыш жана сүрөттөмө')}</summary>
+ <div className="cm-extra">
  <div className="cm-photo">
  {image?<img src={'data:image/webp;base64,'+image} alt=""/>:<Cover course={image===''?{...draft,cover:null}:draft} alt=""/>}
  <div><h3>{t('Обложка','Сүрөт')}</h3><p>JPG, PNG, WebP · {t('до 10 МБ','10 МБ чейин')}</p>
@@ -102,7 +153,7 @@ export default function Courses({ui}){
  }}/></label>
  {(image||draft.cover&&image===null)&&<button type="button" className="secondary" disabled={busy} onClick={()=>preview(image?null:'')}>{image?t('Отменить замену','Артка кайтуу'):t('Убрать фото','Сүрөттү алып салуу')}</button>}
  {error===messages.photo&&warning}</div></div>
- <div className="cm-pair"><label>{t('Название','Аталышы')}<input required maxLength={100} name="title" defaultValue={draft.title.ru}/></label>
+ <div className="cm-pair"><label>{t('Название без классов и номера','Класс жана номери жок аталышы')}<input required maxLength={100} name="title" defaultValue={draft.title.ru}/></label>
  <CourseCategory ui={ui} current={draft.category}/></div>
  <label>{t('Описание','Сүрөттөмө')}<textarea name="description" required maxLength={1600} rows={4} defaultValue={draft.description.ru}/></label>
  <div className="cm-pair"><label>{t('Преподаватель (кириллицей)','Мугалим (кириллица)')}<input name="teacher" required maxLength={120} defaultValue={draft.teacher}/></label>
@@ -114,13 +165,8 @@ export default function Courses({ui}){
  <p className="helper">{t("Номера видны всем в карточке кружка. Очистите поле, чтобы скрыть номер.","Номерлер ийримдин карточкасында баарына көрүнөт. Номерди жашыруу үчүн талааны тазалаңыз.")}</p>
  <details><summary>{t('Перевод на кыргызский · по желанию','Кыргызча котормо · милдеттүү эмес')}</summary>
  {['title','room','description'].map((k,i)=>{const Element=i===2?'textarea':'input';return <label key={k}>{['Аталышы','Өтүүчү жер','Сүрөттөмө'][i]}<Element maxLength={i===2?1600:100} name={k+'Ky'} defaultValue={draft[k].ky===draft[k].ru?'':draft[k].ky}/></label>})}</details>
- {state.clubs.some(c=>c.id===draft.id&&(c.days&~15))&&<p className="warning">{t("При сохранении занятия с пятницы по воскресенье будут убраны. Проверьте выбранные дни.","Сактаганда жума, ишемби жана жекшемби күндөрү алынып салынат. Күндөрдү текшериңиз.")}</p>}
- <fieldset><legend>{t('Дни занятий','Сабак күндөрү')}</legend><div className="days">{days[lang].slice(0,4).map((d,i)=><button key={i} type="button" aria-pressed={!!(draft.days&1<<i)} onClick={()=>edit({...draft,days:draft.days^(1<<i)})}>{d}</button>)}</div></fieldset>
- <p className="helper">{t("Пн с 16:10, вт–чт с 15:20. Окончание до 18:00 включительно.","Дүйшөмбү 16:10дон, шейшемби–бейшемби 15:20дан башталат. Аяктоо 18:00гө чейин.")}</p>
- <div className="cm-pair"><label>{t('Начало','Башталышы')}<input required name="start" type="time" min={draft.days&1?"16:10":"15:20"} max="17:59" defaultValue={draft.start}/></label>
- <label>{t('Окончание','Аякташы')}<input required name="end" type="time" min={draft.days&1?"16:11":"15:21"} max="18:00" defaultValue={draft.end}/></label></div>
- <label>{t('Количество мест','Орундардын саны')}<input name="capacity" type="number" required min={1} max={500} defaultValue={draft.capacity}/></label>
- {warning}<div className="cm-actions"><button className="primary" disabled={busy}>{busy?t('Обработка…','Күтүңүз…'):t('Сохранить кружок','Ийримди сактоо')}</button>
+ </div></details>
+ {warning}<div className="cm-actions"><button className="primary" disabled={busy}>{busy?t('Обработка…','Күтүңүз…'):t('Сохранить','Сактоо')}</button>
  <button type="button" className="secondary" disabled={busy} onClick={()=>open(null)}>{t('Отмена','Жокко чыгаруу')}</button></div>
  </form></>}
  </div>

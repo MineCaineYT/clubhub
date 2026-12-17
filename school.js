@@ -4,8 +4,11 @@ const school = (() => {
     english: '314 782', kyrgyz: '862 405', chemistry: '497 156', volley: '621 904',
     wrestling: '358 472', arab: '769 218', tog: '582 649', football: '903 541'
   }
+  function family(course) {
+    return course?.subjectKey || course?.id?.replace(/^(school-[a-z]+)-[0-9]+$/, '$1')
+  }
   function subject(course) {
-    const key = /^school-([a-z]+)-\d+$/.exec(course?.id)?.[1]
+    const key = /^school-([a-z]+)$/.exec(family(course))?.[1]
     return Object.hasOwn(samples, key) ? key : null
   }
   function image(course) {
@@ -22,12 +25,12 @@ const school = (() => {
     return key && '+996 000 ' + samples[key] + t(' (пример)', ' (үлгү)')
   }
   function title(course, lang) {
+    if (course.baseTitle) return course.baseTitle[lang]
     return subject(course) ? course.title[lang].split(' · ')[0] : course.title[lang]
   }
   function heading(course, clubs, lang) {
-    const key = subject(course)
-    if (!key) return course.title[lang]
-    const names = clubs.filter(c=>!c.archived && subject(c)===key).map(c=>title(c,lang))
+    const key = family(course)
+    const names = clubs.filter(c=>!c.archived && family(c)===key).map(c=>title(c,lang))
     return [...new Set(names)].join(' / ')
   }
   // Filter individual schedules before merging so a weekday and a free seat
@@ -36,7 +39,7 @@ const school = (() => {
     const cards = new Map()
     for (const c of clubs) {
       if (c.archived) continue
-      const key = subject(c) ? 'school:'+subject(c) : c.id
+      const key = family(c)
       if (!cards.has(key)) cards.set(key, {
         ...c, title:{ru:heading(c,all,'ru'),ky:heading(c,all,'ky')}, free:0, days:0, count:0
       })
@@ -49,13 +52,14 @@ const school = (() => {
   }
   function summary(card, lang) {
     if (card.count === 1) return card.start + '–' + card.end
-    return card.count + (lang === 'ru' ? ' группы' : ' топ')
+    return card.count + (lang === 'ru' ? (card.count < 5 ? ' группы' : ' групп') : ' топ')
   }
   function members(initial, clubs) {
-    const key = subject(initial)
-    return key ? clubs.filter(c=>!c.archived && subject(c)===key) : [initial]
+    const key = family(initial)
+    return key ? clubs.filter(c=>!c.archived && family(c)===key) : [initial]
   }
   function groupNumber(c) {
+    if (c.groupNumber !== undefined) return c.groupNumber
     return c.title.ru.match(/Группа\s+(\d+)/i)?.[1]
   }
   function useGroups(React, initial, {state,lang,t}, days) {
@@ -64,8 +68,9 @@ const school = (() => {
     const all = members(initial,state.clubs)
     const mixed = all.some(c=>title(c,lang)!==title(initial,lang))
     const graded = all.some(c=>c.grades?.length)
+    const extra = ['english','chemistry','kyrgyz'].includes(subject(initial))
     const number = Number(grade.trim().match(/^(1[01]|[789])(?:\s*[a-z])?$/i)?.[1])
-    const matching = !graded || !number ? all : all.filter(c=>c.grades?.includes(number))
+    const matching = !graded || !number ? all : all.filter(c=>!c.grades || c.grades.includes(number))
     const available = matching.filter(c=>c.free>0)
     // A numbered group always requires an explicit choice, even if its sibling is full.
     const manual = matching.length>1 || matching.some(groupNumber)
@@ -76,10 +81,10 @@ const school = (() => {
     function schedules(editing, busy, clear) {
       if (all.length===1 && !graded && !manual) return null
       if (!matching.length)
-        return h('p',{role:'status',className:'warning'},t('Для этого класса групп нет. Дополнительные уроки доступны только для 7–9 классов.','Бул класс үчүн топтор жок. Кошумча сабактар 7–9-класстар үчүн гана.'))
+        return h('p',{role:'status',className:'warning'},t('Для этого класса групп нет.','Бул класс үчүн топтор жок.')+(extra?t(' Дополнительные уроки доступны только для 7–9 классов.',' Кошумча сабактар 7–9-класстар үчүн гана.'):''))
       return h('fieldset',{className:'group-list',disabled:busy},
         h('legend',null,manual && available.length>0 && (editing || !graded) ? t('Выбери группу','Топту танда') : t('Расписание и места','Жадыбал жана орундар')),
-        graded && !number && h('small',null,t('Дополнительные уроки для 7–9 классов. При записи покажем группы твоего класса.','Кошумча сабактар 7–9-класстар үчүн. Катталууда классыңа ылайыктуу топтор көрсөтүлөт.')),
+        graded && !number && h('small',null,(extra?t('Дополнительные уроки для 7–9 классов. ','Кошумча сабактар 7–9-класстар үчүн. '):'')+t('При записи покажем группы твоего класса.','Катталууда классыңа ылайыктуу топтор көрсөтүлөт.')),
         ...matching.map(c=>{
           const open = c.free>0
           const active = selected?.id===c.id
@@ -91,7 +96,7 @@ const school = (() => {
               h('strong',null,Math.max(0,c.free)+' / '+c.capacity)))
         }))
     }
-    return {course,grade,graded,ready,schedules,selected,multiple:all.length>1 || graded || manual,
+    return {course,grade,graded:extra,ready,schedules,selected,multiple:all.length>1 || graded || manual,
       any:all.some(c=>c.free>0),setGrade(value) {
         setGrade(value)
         if (graded && number!==parseInt(value,10) && number) choose('')
@@ -103,5 +108,5 @@ const school = (() => {
       t('За каждый пропуск без уважительной причины — штраф 200 сом.',
         'Себепсиз калтырылган ар бир сабак үчүн 200 сом айып пул салынат.'))
   }
-  return {image, price, catalog, heading, summary, members, groupNumber, useGroups, notice, samplePhone}
+  return {family, title, image, price, catalog, heading, summary, members, groupNumber, useGroups, notice, samplePhone}
 })()

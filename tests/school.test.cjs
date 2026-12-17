@@ -37,3 +37,23 @@ test('grade eligibility, manual choice, full groups and changes of grade',()=>{
   groups[2].free=0
   assert.equal(pick('9A').ready,false)
 })
+
+test('admin-created groups use the parent subject, eligibility and pricing',()=>{
+  const arab = clubs.filter(c=>c.id.startsWith('school-arab'))
+  const added = {...arab[0], id:'club-generated', subjectKey:'school-arab',
+    groupNumber:3, grades:[8,10], free:18, baseTitle:{ru:'Арабский язык',ky:'Араб тили'},
+    title:{ru:'Арабский язык · 8, 10 классы · Группа 3',ky:'Араб тили · 8, 10-класстар · 3-топ'}}
+  const all = [...clubs,added]
+  const cards = school.catalog(all)
+  assert.equal(cards.length,8)
+  assert.equal(cards.find(c=>c.id===arab[0].id).free,68)
+  assert.equal(school.price(added,'ru'),school.price(arab[0],'ru'))
+  assert.equal(school.members(added,all).length,3)
+  function pick(grade,choice) {
+    const values=[grade,choice]
+    return school.useGroups({useState:()=>[values.shift()]},added,{state:{clubs:all},lang:'ru'})
+  }
+  assert.equal(pick('10B',added.id).ready,true)
+  assert.equal(pick('9B',added.id).ready,false)
+  assert.equal(pick('9B',arab[1].id).ready,true)
+})

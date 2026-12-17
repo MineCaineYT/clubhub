@@ -14,6 +14,11 @@ export default function StudentDirectory({ui}:{ui:DirectoryUI}){
  const [notice,setNotice]=useState("")
  const [error,setError]=useState("")
  const [filter,setFilter]=useState("")
+ const [group,selectGroup]=useState("")
+ const [archive,toggleArchive]=useState(false)
+ const visible=state.clubs.filter(c=>!!c.archived===archive)
+ const families=[...new Set(visible.map(school.family))]
+ const groups=visible.filter(c=>!filter||school.family(c)===filter)
  const sorted=[...students].sort((a,b)=>
   (a.surname+" "+a.name).localeCompare(b.surname+" "+b.name,lang))
  async function remove(student:Student,id:string,title:string){
@@ -34,15 +39,22 @@ export default function StudentDirectory({ui}:{ui:DirectoryUI}){
   }finally{setBusy(false)}
  }
  return <div className="admin-content group-rolls">
+  <div className="chips">{[false,true].map(v=><button key={String(v)} aria-pressed={archive===v} onClick={()=>{toggleArchive(v);setFilter("");selectGroup("")}}>{v?t("Архив","Архив"):t("В каталоге","Каталогдо")}</button>)}</div>
   <label>{t("Кружок","Ийрим")}
-   <select value={filter} onChange={e=>setFilter(e.target.value)}>
+   <select value={filter} onChange={e=>{setFilter(e.target.value);selectGroup("")}}>
     <option value="">{t("Все кружки","Бардык ийримдер")}</option>
-    {state.clubs.map(c=><option key={c.id} value={c.id}>{c.title[lang]||c.title.ru}</option>)}
+    {families.map(key=><option key={key} value={key}>{[...new Set(visible.filter(c=>school.family(c)===key).map(c=>school.title(c,lang)))].join(" / ")}</option>)}
    </select>
   </label>
+  {filter&&groups.length>1&&<label>{t("Группа","Топ")}
+   <select value={group} onChange={e=>selectGroup(e.target.value)}>
+    <option value="">{t("Все группы","Бардык топтор")}</option>
+    {groups.map(c=><option key={c.id} value={c.id}>{c.title[lang]}</option>)}
+   </select>
+  </label>}
   {notice&&<p role="status">{notice}</p>}
   {error&&<p className="warning" role="alert">{error}</p>}
-  {state.clubs.filter(c=>!filter||c.id===filter).map(c=>{
+  {groups.filter(c=>!group||c.id===group).map(c=>{
    const title=c.title[lang]||c.title.ru
    const members=sorted.filter(s=>s.clubs.includes(c.id))
    return <section className="panel" key={c.id}>
