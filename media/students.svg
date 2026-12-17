@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round">
+  <g opacity=".26">
+    <circle cx="200" cy="110" r="106" stroke-dasharray="4 6"/>
+    <circle cx="200" cy="110" r="92"/>
+    <ellipse cx="200" cy="110" rx="188" ry="64" transform="rotate(-14 200 110)"/>
+    <ellipse cx="200" cy="110" rx="184" ry="69" transform="rotate(12 200 110)" stroke-dasharray="4 6"/>
+  </g>
+  <g stroke-width="5">
+    <path d="M139 71l61-27 61 27-61 26z" fill="black" fill-opacity=".2"/>
+    <path d="M237 83v21m-74-21v21m95-32v34m-4 4h8M170 100q0 39 30 39t30-39M151 179v-7q0-22 49-22t49 22v7z" fill="black" fill-opacity=".12"/>
+    <g opacity=".65">
+      <path id="student" d="M143 102a21 21 0 1 0 1 24Q151 114 143 102M142 147q-40-8-40 18v6h32"/>
+      <use href="#student" transform="translate(400) scale(-1 1)"/>
+    </g>
+  </g>
+  <path stroke-width="3" d="M65 78h24M77 66v24m231 54h28m-14-14v28M285 38h14m-7-7v14"/>
+  <g fill="black"><circle cx="50" cy="148" r="4"/><circle cx="349" cy="56" r="5"/><circle cx="119" cy="42" r="3"/></g>
+</svg>
