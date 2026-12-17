@@ -37,6 +37,7 @@ const school = (() => {
     return lang==='ru'?sum+' '+ru.toLowerCase():ky+' '+sum
   }
   function samplePhone(course, t) {
+    if(course.teacherConfigured)return null
     const key = subject(course)
     return key && '+996 000 ' + samples[key] + t(' (пример)', ' (үлгү)')
   }
@@ -60,6 +61,7 @@ const school = (() => {
         ...c, title:{ru:heading(c,all,'ru'),ky:heading(c,all,'ky')}, free:0, days:0, count:0
       })
       const card = cards.get(key)
+      if(card.teacher!==c.teacher&&!card.teacher.split(' · ').includes(c.teacher))card.teacher+=' · '+c.teacher
       card.count++
       card.free += Math.max(0,c.free)
       card.days |= c.days
@@ -78,10 +80,20 @@ const school = (() => {
     if (c.groupNumber !== undefined) return c.groupNumber
     return c.title.ru.match(/Группа\s+(\d+)/i)?.[1]
   }
+  function contactLabel(course,t) {
+    const {phone,whatsapp}=course.teacherContact||{}
+    if(!phone&&!whatsapp)return samplePhone(course,t)||''
+    if(phone===whatsapp)return t('Тел. и WhatsApp','Тел. жана WhatsApp')+' · '+phone
+    return [phone,whatsapp&&'WhatsApp · '+whatsapp].filter(Boolean).join(' · ')
+  }
   function useGroups(React, initial, {state,lang,t}, days) {
     const [grade,setGrade] = React.useState('')
     const [choice,choose] = React.useState('')
     const all = members(initial,state.clubs)
+    const perGroup=all.some(c=>c.teacher!==initial.teacher ||
+      c.teacherContact?.phone!==initial.teacherContact?.phone ||
+      c.teacherContact?.whatsapp!==initial.teacherContact?.whatsapp ||
+      !!c.teacherConfigured!==!!initial.teacherConfigured)
     const mixed = all.some(c=>title(c,lang)!==title(initial,lang))
     const graded = all.some(c=>c.grades?.length)
     const extra = ['english','chemistry','kyrgyz'].includes(subject(initial))
@@ -107,12 +119,14 @@ const school = (() => {
           const label = mixed ? c.title[lang] : c.title[lang].split(' · ').slice(1).join(' · ') || c.title[lang]
           return h(editing?'button':'div',editing?{type:'button',key:c.id,disabled:!open,'aria-pressed':active,
             onClick:()=>{choose(c.id);clear()}}:{key:c.id,className:'group-preview'},
-            h('span',null,h('strong',null,active?'✓ '+label:label),h('small',null,days(c.days,lang)+' · '+c.start+'–'+c.end)),
+            h('span',null,h('strong',null,active?'✓ '+label:label),h('small',null,days(c.days,lang)+' · '+c.start+'–'+c.end),
+              perGroup&&h('small',{className:'group-instructor'},c.teacher),
+              perGroup&&contactLabel(c,t)&&h('small',null,contactLabel(c,t))),
             h('span',null,open ? t('Свободно','Бош орун') : t('Мест нет','Орун жок'),
               h('strong',null,Math.max(0,c.free)+' / '+c.capacity)))
         }))
     }
-    return {course,grade,graded:extra,ready,schedules,selected,multiple:all.length>1 || graded || manual,
+    return {course,grade,perGroup,graded:extra,ready,schedules,selected,multiple:all.length>1 || graded || manual,
       any:all.some(c=>c.free>0),setGrade(value) {
         setGrade(value)
         if (graded && number!==parseInt(value,10) && number) choose('')

@@ -57,6 +57,38 @@ function SubjectTerms({course,t}){
   </details>}
  </section>
 }
+function Instructor({draft,common,contacts,t}){
+ const [custom,setCustom]=useState(!!draft.id&&!!draft.teacherOverride)
+ const shared=contacts.find(c=>c.id==='teacher:'+school.family(draft))
+ const own=contacts.find(c=>c.id===draft.id)
+ const profile=common?shared:(draft.id&&draft.teacherOverride?{...own,teacher:draft.teacher}:null)
+ const mode=common?'shared':custom?'custom':'inherit'
+ return <section className="cm-instructor">
+  <input type="hidden" name="teacherMode" value={mode}/>
+  <h3>{common?t('Преподаватель кружка','Ийримдин мугалими'):t('Преподаватель группы','Топтун мугалими')}</h3>
+  {common?<p className="helper">{t('Имя и контакты обновятся во всех группах, кроме тех, где выбран отдельный преподаватель.','Өзүнчө мугалим тандалган топтордон башка бардык топтордо аты-жөнү жана байланыштары жаңыланат.')}</p>:
+   <div className="cm-payment">
+    <button type="button" aria-pressed={!custom} onClick={()=>setCustom(false)}>{t('Как в кружке','Ийримдегидей')}</button>
+    <button type="button" aria-pressed={custom} onClick={()=>setCustom(true)}>{t('Другой преподаватель','Башка мугалим')}</button>
+   </div>}
+  {mode==='inherit'&&<div className="cm-inherited">
+   <strong>{shared?.teacher||draft.teacher}</strong>
+   {shared?.phone&&<span>{shared.phone}</span>}
+   {shared?.whatsapp&&<span>WhatsApp · {shared.whatsapp}</span>}
+   <input type="hidden" name="teacher" value={shared?.teacher||draft.teacher}/>
+  </div>}
+  <fieldset hidden={mode==='inherit'} disabled={mode==='inherit'}>
+   <label>{t('Имя и фамилия (кириллицей)','Аты-жөнү (кириллица)')}
+    <input name="teacher" required maxLength={120} defaultValue={profile?.teacher||(common?draft.teacher:'')}/>
+   </label>
+   <div className="cm-pair">
+    <label>{t('Телефон преподавателя','Мугалимдин телефону')}<input name="phone" type="tel" placeholder="+996" maxLength={30} defaultValue={profile?.phone||''}/></label>
+    <label>WhatsApp<input name="whatsapp" type="tel" placeholder="+996" maxLength={30} defaultValue={profile?.whatsapp||''}/></label>
+   </div>
+   <p className="helper">{t('Номера видны в каталоге. Оставьте поле пустым, чтобы скрыть номер.','Номерлер каталогдо көрүнөт. Номерди жашыруу үчүн талааны бош калтырыңыз.')}</p>
+  </fieldset>
+ </section>
+}
 export default function Courses({ui}){
  const {state,t,lang}=ui
  const [draft,edit]=useState(null),[archive,filter]=useState(false),[busy,lock]=useState(false)
@@ -65,7 +97,7 @@ export default function Courses({ui}){
  const shared=draft?.shared
  const creating=draft&&!draft.id&&!draft.parentId
  const common=shared||creating
- const contact=ui.contacts?.find(item=>item.id===draft?.id)
+ const instructor=draft&&<Instructor draft={draft} common={common} contacts={ui.contacts||[]} t={t}/>
  const Cover=globalThis.ClubCover
  const [expanded,expand]=useState('')
  const rows=state.clubs.filter(c=>!!c.archived===archive)
@@ -84,6 +116,7 @@ export default function Courses({ui}){
   requestAnimationFrame(()=>top.current?.scrollIntoView({block:'start'}))
  }
  const messages={
+  invalid_contact:t('Укажите телефон с кодом страны.','Өлкө кодун көрсөтүңүз.'),
   invalid_terms:t('Проверьте сумму и период оплаты.','Сумманы жана төлөм мөөнөтүн текшериңиз.'),
   group_duplicate:t("Для этих классов такая группа уже есть, в том числе в архиве. Укажите другой номер.","Бул класстар үчүн мындай топ бар. Башка номерди көрсөтүңүз."),
   grade_in_use:t("У исключаемого класса есть заявки или зачисленные ученики. Сначала проверьте списки.","Бул класста өтүнмөлөр же катталган окуучулар бар. Адегенде тизмени текшериңиз."),
@@ -128,11 +161,13 @@ export default function Courses({ui}){
    note:{ru:get('note'),ky:get('note')?get('noteKy'):''}},title:localized('title'),description:localized('description'),category:get('category')}:
    {title:draft.title,description:draft.description,category:draft.category}
   if(!details.title.ru||!details.description.ru){fail(t('Заполните название и описание.','Аталышын жана сүрөттөмөнү толтуруңуз.'));return}
-  if(shared){run('subject',draft,details);return}
   const phone=get('phone').replace(/[ ()-]/g,''), whatsapp=get('whatsapp').replace(/[ ()-]/g,'')
   if([phone,whatsapp].some(value=>value&&!/^[+][1-9][0-9]{6,14}$/.test(value))){fail(t("Укажите номер с кодом страны, начиная с +.","Номерди + жана өлкө коду менен жазыңыз."));return}
+  const teaching={teacherMode:get('teacherMode'),teacher:get('teacher'),phone,whatsapp}
+  if(!teaching.teacher){fail(messages.invalid_teacher);return}
+  if(shared){run('subject',draft,{...details,...teaching});return}
   if(!draft.grades.length){fail(t("Выберите хотя бы один класс.","Кеминде бир классты тандаңыз."));return}
-  const fields={grades:draft.grades,groupNumber:Number(get('groupNumber'))||null,parentId:draft.parentId||null,contact:{phone,whatsapp},...details,room:localized('room'),teacher:get('teacher'),days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
+  const fields={grades:draft.grades,groupNumber:Number(get('groupNumber'))||null,parentId:draft.parentId||null,...teaching,...details,room:localized('room'),days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
   if(fields.days&&!clubDB.schoolHours(fields)){fail(t("Пн с 16:10, вт–чт с 15:20. Окончание до 18:00 включительно.","Дүйшөмбү 16:10дон, шейшемби–бейшемби 15:20дан башталат. Аяктоо 18:00гө чейин."));return}
   if(!fields.days||fields.start>=fields.end||!fields.title.ru||!fields.teacher||!fields.room.ru||!fields.description.ru){fail(messages.invalid);return}
   run(draft.id?'update':'create',draft,fields)
@@ -166,7 +201,7 @@ export default function Courses({ui}){
  <div><h3>{list.some(row=>school.title(row,lang)!==school.title(c,lang))?c.title[lang]:school.groupNumber(c)?t('Группа ','Топ ')+school.groupNumber(c):school.title(c,lang)}</h3>
  <p>{t('Классы','Класстар')} · {c.grades?.join(', ')||'7–11'}　{t('Записано','Катталды')} · {c.capacity-c.free} / {c.capacity}</p>
  <p>{dayList(c.days,lang)} · {c.start}–{c.end}</p>
- <p>{c.teacher} · {c.room[lang]}</p>
+ <p>{c.teacher}{c.teacherOverride&&<strong className="cm-independent">{t('Отдельный преподаватель','Өзүнчө мугалим')}</strong>} · {c.room[lang]}</p>
  {!clubDB.schoolHours(c)&&<p className="warning">{t('Проверьте время','Убакытты текшериңиз')}</p>}</div>
  <div className="cm-actions">
  <button disabled={busy} className="secondary" onClick={()=>open(c)}><Pencil size={16}/>{t('Изменить группу','Топту өзгөртүү')}</button>
@@ -176,7 +211,7 @@ export default function Courses({ui}){
  </div>}
  </article>})}</>:<>
  <div className="cm-head"><button className="secondary" disabled={busy} onClick={()=>open(null)}><ArrowLeft size={16}/>{t('К списку','Тизмеге')}</button><h2>{shared?t('Изменить кружок','Ийримди өзгөртүү'):draft.id?t('Изменить группу','Топту өзгөртүү'):draft.parentId?t('Новая группа','Жаңы топ'):t('Новый кружок','Жаңы ийрим')}</h2></div>
- <form className="cm-form panel" onSubmit={submit} onInvalidCapture={e=>{const more=e.target.closest('.cm-more');if(more)more.open=true}}>
+ <form className="cm-form panel" onSubmit={submit}>
  {common&&<>
  {shared&&<p className="helper">{t('Изменения применятся ко всем группам кружка, включая архивные.','Өзгөртүүлөр архивдеги топторду кошо бардык топторго колдонулат.')}</p>}
  <div className="cm-photo">
@@ -195,11 +230,12 @@ export default function Courses({ui}){
  <label>Аталышы<input name="titleKy" maxLength={100} defaultValue={draft.title.ky===draft.title.ru?'':draft.title.ky}/></label>
  <label>Сүрөттөмө<textarea name="descriptionKy" rows={4} maxLength={1600} defaultValue={draft.description.ky===draft.description.ru?'':draft.description.ky}/></label>
  </details>
+ {instructor}
  <SubjectTerms course={draft} t={t}/>
  </>}
  {!shared&&<>
  {creating&&<h3>{t('Первая группа','Биринчи топ')}</h3>}
- {draft.title[lang]&&<div><h3>{draft.title[lang]}</h3><p className="helper">{draft.teacher} · {draft.room[lang]}</p></div>}
+ {draft.title[lang]&&<div><h3>{draft.title[lang]}</h3></div>}
  <div className="cm-pair">
  <label>{t('Номер группы','Топтун номери')}<input type="number" name="groupNumber" min={1} max={99} required={!!draft.parentId} defaultValue={draft.groupNumber??''} placeholder={t('Без номера','Номерсиз')}/></label>
  <label>{t('Количество мест','Орундардын саны')}<input name="capacity" type="number" required min={1} max={500} defaultValue={draft.capacity}/></label>
@@ -212,18 +248,11 @@ export default function Courses({ui}){
  <p className="helper">{t("Пн с 16:10, вт–чт с 15:20. Окончание до 18:00 включительно.","Дүйшөмбү 16:10дон, шейшемби–бейшемби 15:20дан башталат. Аяктоо 18:00гө чейин.")}</p>
  <div className="cm-pair"><label>{t('Начало','Башталышы')}<input required name="start" type="time" min={draft.days&1?"16:10":"15:20"} max="17:59" defaultValue={draft.start}/></label>
  <label>{t('Окончание','Аякташы')}<input required name="end" type="time" min={draft.days&1?"16:11":"15:21"} max="18:00" defaultValue={draft.end}/></label></div>
- <details className="cm-more" open={!draft.id&&!draft.parentId}>
- <summary>{t('Преподаватель, кабинет и контакты','Мугалим, кабинет жана байланыш')}</summary>
- <div className="cm-extra">
- <div className="cm-pair"><label>{t('Преподаватель (кириллицей)','Мугалим (кириллица)')}<input name="teacher" required maxLength={120} defaultValue={draft.teacher}/></label>
- <label>{t('Кабинет или место','Кабинет же жай')}<input name="room" required maxLength={100} defaultValue={draft.room.ru}/></label></div>
+ {!creating&&instructor}
  <div className="cm-pair">
-  <label>{t("Телефон преподавателя","Мугалимдин телефону")}<input name="phone" type="tel" placeholder="+996" maxLength={30} defaultValue={contact?.phone||""}/></label>
-  <label>WhatsApp<input name="whatsapp" type="tel" placeholder="+996" maxLength={30} defaultValue={contact?.whatsapp||""}/></label>
- </div>
- <p className="helper">{t("Номера видны всем в карточке кружка. Очистите поле, чтобы скрыть номер.","Номерлер ийримдин карточкасында баарына көрүнөт. Номерди жашыруу үчүн талааны тазалаңыз.")}</p>
+ <label>{t('Кабинет или место','Кабинет же жай')}<input name="room" required maxLength={100} defaultValue={draft.room.ru}/></label>
  <label>Өтүүчү жер · {t('по желанию','милдеттүү эмес')}<input name="roomKy" maxLength={100} defaultValue={draft.room.ky===draft.room.ru?'':draft.room.ky}/></label>
- </div></details>
+ </div>
  </>}
  {warning}<div className="cm-actions"><button className="primary" disabled={busy}>{busy?t('Обработка…','Күтүңүз…'):shared?t('Сохранить для всех групп','Бардык топтор үчүн сактоо'):t('Сохранить','Сактоо')}</button>
  <button type="button" className="secondary" disabled={busy} onClick={()=>open(null)}>{t('Отмена','Жокко чыгаруу')}</button></div>

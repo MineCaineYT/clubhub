@@ -20,7 +20,7 @@ const clubDB = (() => {
           return {error:'schedule_conflict',conflict}
         }
       }
-      if(name==='course' && [400,409].includes(res.status)){
+      if(['course','subject','teaching'].includes(name) && [400,409].includes(res.status)){
         const body=await res.json().catch(()=>null)
         if(['teacher_conflict','invalid_teacher'].includes(body?.message))throw Error(body.message)
       }
@@ -162,9 +162,10 @@ const clubDB = (() => {
       if(!key||pending)throw Error('network')
       pending=true
       try {
-        const result=await rpc(fields?.terms?'subject':'course',{operation,course_id,fields,image_data,expected:revision,access_key:key})
+        const result=await rpc(fields?.teacherMode?'teaching':fields?.terms?'subject':'course',{operation,course_id,fields,image_data,expected:revision,access_key:key})
         if(result.error)throw Error(result.error)
         revision=result.revision
+        if(initial)initial={...initial,courses:result.courses,schedule:result.schedule}
         return result
       }catch(e){
         if(e.message==='409')throw Error('conflict')

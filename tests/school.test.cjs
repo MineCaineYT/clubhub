@@ -81,3 +81,21 @@ test('subject terms replace defaults, including free Arabic and an empty note',(
   c.terms.note.ky='Жалпы шарттар'
   assert.equal(school.notice(h,(ru,ky)=>ky,c)[1],'Жалпы шарттар')
 })
+
+test('different instructors show only their own public contacts in each group',()=>{
+  const groups=clubs.filter(c=>c.id.startsWith('school-arab')).map((c,i)=>({
+    ...c, teacher:i?'Айгүл':'Тимур',teacherConfigured:true,
+    teacherContact:i?{whatsapp:'+996000222222'}:{phone:'+996000111111'}
+  }))
+  const React={useState:value=>[value],createElement:(tag,props,...children)=>({tag,props,children})}
+  const picker=school.useGroups(React,groups[0],{state:{clubs:groups},lang:'ru',t:ru=>ru},()=> 'Пн')
+  assert.equal(picker.perGroup,true)
+  for(const editing of [false,true]){
+    const rows=picker.schedules(editing,false,()=>{}).children.slice(-2)
+    assert.match(JSON.stringify(rows[0]),/Тимур.*111111/)
+    assert.doesNotMatch(JSON.stringify(rows[0]),/222222/)
+    assert.match(JSON.stringify(rows[1]),/Айгүл.*WhatsApp.*222222/)
+    assert.doesNotMatch(JSON.stringify(rows[1]),/111111/)
+  }
+  assert.equal(school.samplePhone(groups[0],ru=>ru),null)
+})
