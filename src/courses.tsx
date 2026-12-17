@@ -28,12 +28,13 @@ export default function Courses({ui}){
  const contact=ui.contacts?.find(item=>item.id===draft?.id)
  const Cover=globalThis.ClubCover
  const rows=state.clubs.filter(c=>!!c.archived===archive)
- const categories=clubCategories.groups
+
  function open(c){
   edit(c?{...c,days:c.days&15}:null);preview(null);fail('');notify('')
   requestAnimationFrame(()=>top.current?.scrollIntoView({block:'start'}))
  }
  const messages={
+  teacher_conflict:t("У преподавателя уже есть занятие в это время.","Мугалимдин бул убакта сабагы бар."),invalid_teacher:t("Введите имя преподавателя кириллицей.","Мугалимдин аты-жөнүн кириллица менен жазыңыз."),
   invalid:t('Заполни поля, выбери дни и проверь время.','Талааларды толтуруп, күндөрдү жана убакытты текшер.'),
   photo:t('Выбери JPG, PNG или WebP до 10 МБ.','10 МБ чейинки JPG, PNG же WebP танда.'),
   stale:t('Данные изменились. Обнови страницу перед редактированием.','Маалымат өзгөрдү. Баракты жаңырт.'),
@@ -43,6 +44,8 @@ export default function Courses({ui}){
  }
  async function run(operation,c,fields=null){
   if(busy)return
+  const warning=clubDB.teacherWarning(ui,operation,c,fields)
+  if(warning){fail(warning);return}
   if(operation==='delete'&&!confirm(t('Удалить кружок без возможности восстановления?','Ийримди биротоло өчүрөсүзбү?')+'\n'+c.title[lang]))return
   if(operation==='archive'&&!confirm(t('Убрать из каталога и закрыть запись? Заявки сохранятся.','Каталогдон алып, каттоону жабасызбы? Өтүнмөлөр сакталат.')+'\n'+c.title[lang]))return
   lock(true);fail('');notify('')
@@ -75,7 +78,7 @@ export default function Courses({ui}){
  return <div ref={top} className="cm">
  {!draft?<><div className="cm-head"><h2>{t('Кружки','Ийримдер')} · {rows.length}</h2>
  <button className="primary" disabled={busy} onClick={()=>open(blank)}><Plus size={18}/>{t('Добавить кружок','Ийрим кошуу')}</button></div>
- <a className="link-button" href="?panel=conflicts" target="_blank" rel="noopener">{t("Пересечения расписания","Жадыбалдагы дал келүүлөр")}</a>
+ <a className="link-button" href="?panel=conflicts" onClick={ev=>{ev.preventDefault();ui.navigate("conflicts")}}>{t("Пересечения расписания","Жадыбалдагы дал келүүлөр")}</a>
  <div className="chips">{[false,true].map(v=><button key={String(v)} disabled={busy} aria-pressed={archive===v} onClick={()=>{filter(v);fail('');notify('')}}>{v?t('Архив','Архив'):t('В каталоге','Каталогдо')}</button>)}</div>
  {success&&<p className="info" role="status">{success}</p>}{warning}
  {!rows.length&&<p className="panel">{archive?t('Архив пуст','Архив бош'):t('Добавьте первый кружок','Биринчи ийримди кошуңуз')}</p>}
@@ -100,9 +103,9 @@ export default function Courses({ui}){
  {(image||draft.cover&&image===null)&&<button type="button" className="secondary" disabled={busy} onClick={()=>preview(image?null:'')}>{image?t('Отменить замену','Артка кайтуу'):t('Убрать фото','Сүрөттү алып салуу')}</button>}
  {error===messages.photo&&warning}</div></div>
  <div className="cm-pair"><label>{t('Название','Аталышы')}<input required maxLength={100} name="title" defaultValue={draft.title.ru}/></label>
- <label>{t('Категория','Багыт')}<select name="category" defaultValue={draft.category}>{categories.map(group=><optgroup key={group.ru} label={group[lang]}>{group.items.map(item=><option key={item.id} value={item.id}>{item[lang]}</option>)}</optgroup>)}</select></label></div>
+ <CourseCategory ui={ui} current={draft.category}/></div>
  <label>{t('Описание','Сүрөттөмө')}<textarea name="description" required maxLength={1600} rows={4} defaultValue={draft.description.ru}/></label>
- <div className="cm-pair"><label>{t('Преподаватель','Мугалим')}<input name="teacher" required maxLength={120} defaultValue={draft.teacher}/></label>
+ <div className="cm-pair"><label>{t('Преподаватель (кириллицей)','Мугалим (кириллица)')}<input name="teacher" required maxLength={120} defaultValue={draft.teacher}/></label>
  <label>{t('Кабинет или место','Кабинет же жай')}<input name="room" required maxLength={100} defaultValue={draft.room.ru}/></label></div>
  <div className="cm-pair">
   <label>{t("Телефон преподавателя","Мугалимдин телефону")}<input name="phone" type="tel" placeholder="+996" maxLength={30} defaultValue={contact?.phone||""}/></label>

@@ -18,6 +18,10 @@ const clubDB = (() => {
           return {error:'schedule_conflict',conflict}
         }
       }
+      if(name==='course' && [400,409].includes(res.status)){
+        const body=await res.json().catch(()=>null)
+        if(['teacher_conflict','invalid_teacher'].includes(body?.message))throw Error(body.message)
+      }
       const error = Error(String(res.status))
       if (name === 'teacher_contact') {
         const body = await res.json().catch(() => null)
@@ -110,6 +114,7 @@ const clubDB = (() => {
       try {
         initial = (await rpc('catalog')).data
         if (!initial?.counts || !initial.schedule) throw Error()
+        for(const item of initial.categories||[])clubCategories.register(item)
         status = 'online'
       } catch {
         initial = null
@@ -120,6 +125,32 @@ const clubDB = (() => {
       return {courses:initial?.courses||[],counts:initial?.counts || {},schedule:initial?.schedule || {},queue:[],students:[],contacts:[],accounts:[]}
     },
     cover(image_id) {return rpc('cover',{image_id})},
+    async clearHistory(){
+      if(!key)throw Error('unauthorized')
+      const result=await rpc('clear_history',{access_key:key})
+      if(!result?.ok)throw Error('unknown')
+    },
+    async addCategory(label_ru,label_ky){
+      if(!key)throw Error('unauthorized')
+      return clubCategories.register(await rpc('add_category',{access_key:key,label_ru,label_ky}))
+    },
+    sameTeacher(a,b){
+      const clean=value=>(value||'').trim().replace(/\s+/g,' ').toLowerCase()
+      return !!clean(a) && clean(a)===clean(b)
+    },
+    teacherWarning(ui,operation,course,fields){
+      if(!['create','update','restore'].includes(operation))return ''
+      const {state,lang,t}=ui
+      const proposed=fields||course
+      const teacher=proposed.teacher.normalize('NFC').trim().replace(/\s+/g,' ')
+      if(!/^[А-Яа-яЁёҮүҢңӨө]+(?:[ ’'-][А-Яа-яЁёҮүҢңӨө]+)*$/.test(teacher))
+        return t("Введите имя преподавателя кириллицей, без цифр и латиницы.","Мугалимдин аты-жөнүн кириллица менен жазыңыз.")
+      if(fields)fields.teacher=teacher
+      if(operation==='update'&&course.archived)return ''
+      const other=state.clubs.find(c=>!c.archived && this.sameTeacher(c.teacher,teacher) && overlaps(c,{...proposed,id:course.id}))
+      if(!other)return ''
+      return t("Преподаватель уже ведёт кружок","Мугалим бул убакта башка ийримди өткөрөт")+" «"+(other.title[lang]||other.title.ru)+"» · "+other.start+"–"+other.end+"."
+    },
     async course(operation,course_id,fields,image_data) {
       if(!key||pending)throw Error('network')
       pending=true

@@ -14,7 +14,7 @@ type Tab = "queue" | "edit" | "students";
 
 export default function Admin({ ui }: {ui: Ui}) {
   const { state, t, mutate, busy, error } = ui;
-  const [tab, setTab] = useState<Tab>("queue");
+  const [tab, setTab] = useState<Tab>(ui.adminTab||"queue");
   const [key, setKey] = useState("");
 
   return <section className="workspace admin-workspace">
@@ -65,6 +65,7 @@ function ApplicationQueue({ ui }: {ui: Ui}) {
         placeholder={t("Имя, класс или кружок", "Аты, классы же ийрими")}
         value={query} onChange={event => setQuery(event.target.value)}/></label>
     </div>
+    <ClearHistory ui={ui}/>
     {!entries.length ? <div className="empty admin-empty"><Inbox/>
       <h2>{term ? t("Ничего не найдено", "Эч нерсе табылган жок") : t("Новых заявок нет", "Жаңы өтүнмө жок")}</h2>
       {term && <button className="secondary" onClick={() => setQuery("")}>{t("Очистить поиск", "Издөөнү тазалоо")}</button>}

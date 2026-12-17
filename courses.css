@@ -74,3 +74,11 @@
 .cover .badge{max-width:calc(100% - 24px)}
 .badge svg{flex-shrink:0}
 .category-filter{width:min(100%,320px);min-height:42px;border:1px solid var(--control);border-radius:12px;background:var(--surface);color:var(--text);padding:8px 12px;font:inherit}
+.boot-message{width:min(90%,480px);margin:15vh auto;padding:24px;text-align:center}
+.boot-message strong{font-size:24px;color:var(--accent)}
+.custom-category{display:grid;gap:10px;align-content:start;min-width:0}
+.custom-category .link-button{justify-self:start;min-height:36px}
+.history-action{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px}
+.history-action p{margin:0}
+.history-action .secondary{min-height:44px;color:var(--muted)}
+.back-courses{margin-bottom:18px}

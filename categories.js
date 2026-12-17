@@ -31,5 +31,15 @@ const clubCategories = (() => {
       ['career','Профориентация','Кесип тандоо'],['other','Другое','Башка']]]
   ].map(([ru,ky,base,path,items],index)=>({ru,ky,items:items.map(([id,ru,ky])=>({id,ru,ky,base,path,index}))}))
   const byId=Object.fromEntries(groups.flatMap(g=>g.items.map(c=>[c.id,c])))
-  return {groups,byId}
+  const custom={ru:'Свои категории',ky:'Өз багыттарым',items:[]}
+  function register(item){
+    if (!item?.id || !item.ru || !item.ky) throw Error('invalid_category')
+    if (byId[item.id]) return byId[item.id]
+    if (!custom.items.length) groups.unshift(custom)
+    const entry={...byId.other,...item}
+    byId[item.id]=entry
+    custom.items.push(entry)
+    return entry
+  }
+  return {groups,byId,register}
 })()
