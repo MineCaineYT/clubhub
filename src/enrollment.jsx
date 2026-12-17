@@ -14,7 +14,7 @@ function ApplyForm({club,t}){
  if(!club.free||!clubDB.online)return null
  if(!open)return <button type="button" className="primary" onClick={()=>show(true)}>{t("Записаться","Катталуу")}</button>
  const messages={
- invalid:t("Проверь имя, фамилию и класс. Пример класса — 7А.","Атыңды, фамилияңды жана классыңды текшер. Мисалы, 7А."),
+ invalid:t("Проверь имя, фамилию и класс. Пример класса — 7A.","Атыңды, фамилияңды жана классыңды текшер. Мисалы, 7A."),
  full:t("Свободные места закончились.","Бош орун жок."),
  duplicate:t("Заявка уже подана. Проверь раздел «Заявки» или обратись к администратору.","Өтүнмө берилген. «Өтүнмөлөр» бөлүмүн текшер же администраторго кайрыл."),
  limit:t("Слишком много заявок. Попробуй позже.","Кийинчерээк кайтала.")
@@ -31,12 +31,13 @@ function ApplyForm({club,t}){
    return
   }
  }
- data.school_class=data.school_class.trim().toUpperCase().replace(/^(10|11|[7-9])\s+/,"$1")
- if(!/^(?:[7-9]|10|11)[А-ЯЁҮҢӨ]$/.test(data.school_class)){
-  setError(t("Укажи класс от 7 до 11 и одну букву кириллицей, например 7А или 11Б.","7ден 11ге чейинки классты жана бир кирилл тамгасын жаз. Мисалы, 7А же 11Б."))
+ data.school_class=data.school_class.trim().replace(/^(10|11|[7-9])\s+/,"$1")
+ if(!/^(?:[7-9]|10|11)[A-Za-z]$/.test(data.school_class)){
+  setError(t("Укажи класс от 7 до 11 и одну латинскую букву, например 7A или 11B.","7ден 11ге чейинки классты жана бир латын тамгасын жаз. Мисалы, 7A же 11B."))
   e.currentTarget.elements.school_class.focus()
   return
  }
+ data.school_class=data.school_class.toUpperCase()
  const signature=JSON.stringify(data)
  if(ticket.current?.signature!==signature)ticket.current={signature,code:crypto.randomUUID()}
  const id=ticket.current.code
@@ -60,7 +61,7 @@ function ApplyForm({club,t}){
  <h3>{t("Заявка на запись","Катталууга өтүнмө")}</h3>
  <label>{t("Имя (кириллицей)","Аты (кириллица)")}<input name="given_name" required maxLength={50} autoComplete="given-name"/></label>
  <label>{t("Фамилия (кириллицей)","Фамилиясы (кириллица)")}<input name="family_name" required maxLength={50} autoComplete="family-name"/></label>
- <label>{t("Класс (7–11 с буквой)","Класс (7–11, тамгасы менен)")}<input name="school_class" required placeholder="7А, 9Б, 11В" maxLength={12}/></label>
+ <label>{t("Класс (7–11, буква A–Z)","Класс (7–11, A–Z)")}<input name="school_class" required placeholder="7A, 9B, 11C" maxLength={12}/></label>
 
  <p className="helper">{t("По имени, фамилии и классу проверим, не совпадает ли время занятий.","Аты-жөнү жана классы боюнча сабактардын убактысын текшеребиз.")}</p>
  <p className="helper">{t("Имя, фамилия, кружок и статус будут видны всем в списке последних 50 заявок.","Аты-жөнү, ийрим жана өтүнмөнүн абалы акыркы 50 өтүнмөнүн тизмесинде баарына көрүнөт.")}</p>

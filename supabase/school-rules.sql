@@ -6,7 +6,7 @@ declare
   letters constant text := '^[А-Яа-яЁёҮүҢңӨө]+([ ’''-][А-Яа-яЁёҮүҢңӨө]+)*$';
 begin
   if new.first_name !~ letters or new.last_name !~ letters
-     or new.grade !~ '^([7-9]|10|11)[А-ЯЁҮҢӨ]$' then
+     or new.grade !~ '^([7-9]|10|11)[A-Z]$' then
     raise exception 'invalid name or grade' using errcode='PT400';
   end if;
   return new;
