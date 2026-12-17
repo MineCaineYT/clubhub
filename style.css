@@ -189,3 +189,113 @@ body { isolation: isolate; }
 }
 footer button.admin-link {display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;color:var(--muted);opacity:.72; padding:0;}
 footer button.admin-link:is(:hover,:focus-visible) {opacity:1;color:var(--accent);}
+
+/* ClubHub — school court */
+:root:not([data-theme=dark]) {
+  --paper:#f6f8f5;
+  --edge:#dce4df;
+  --primary:#073f36;
+  --accent:#096352;
+  --accent-bg:#def5bb;
+}
+.space-background, .hero-stars, .halo { display:none }
+.header-inner { gap:clamp(18px,4vw,62px) }
+.brand-mark { background:#073f36; color:#cdff78; transform:rotate(-6deg) }
+.brand b { letter-spacing:-.055em }
+.top nav button { min-height:36px; padding-inline:10px; border-radius:10px }
+.top nav button[aria-current] { background:var(--soft) }
+.top nav button[aria-current]::after { display:none }
+.hero {
+  background:linear-gradient(110deg,#062f2b 12%,#075347 68%,#157964);
+  margin-block:22px 34px;
+  min-height:0;
+}
+.hero::before {
+  content:"";
+  position:absolute;
+  width:60%;
+  height:112%;
+  right:-12%;
+  top:-4%;
+  border:2px solid #cdf9c440;
+  background:
+    radial-gradient(circle closest-side,transparent 48%,#cdf9c440 48% 49%,transparent 49%),
+    linear-gradient(90deg,transparent 49.8%,#cdf9c440 49.8% 50.2%,transparent 50.2%),
+    repeating-linear-gradient(90deg,#ffffff05 0 10%,transparent 10% 20%);
+  transform:rotate(-19deg);
+  pointer-events:none;
+}
+.hero:not(:has(.hero-visual)) {
+  background:linear-gradient(90deg,#062f2b 30%,#063b33e6 49%,transparent 90%),url(media/hero-clubs.webp) right center/cover;
+}
+.hero-tag, .hero h1 em, .starburst { color:#d1ff79 }
+.hero-tag span { background:currentColor; width:9px; height:9px; border-radius:50% }
+.hero-copy { padding-block:32px }
+.hero h1 { font-size:clamp(44px,5vw,72px); letter-spacing:-.053em; line-height:1.03 }
+.hero h1 em { font-style:italic }
+.hero-copy p { margin:14px 0 20px; color:#ebfaf4 }
+.hero-cta { background:#d1ff79; border-radius:30px; min-height:46px; padding-inline:22px; font-weight:750 }
+.hero-cta:hover { background:#e4ffa9 }
+.hero-cta:focus-visible, .poster:focus-visible { outline-color:white }
+.orbit { display:none }
+.poster { background:#fffef6; box-shadow:0 12px 24px #021f2050 }
+.poster.front { top:18%; left:4%; height:71%; transform:rotate(-5deg) }
+.poster.back { right:8%; top:12%; transform:rotate(8deg) }
+.starburst { right:14%; bottom:6%; font-size:64px }
+.section-head h2 { font-size:clamp(28px,2.65vw,38px) }
+.section-head h2 small { border-radius:50%; line-height:18px }
+.catalog .search { border-radius:24px; padding-inline:16px }
+.catalog .search input { width:clamp(170px,18vw,270px) }
+.filter-row { margin-block:16px 22px }
+.filter-row .filter { border-radius:22px }
+.course { border-radius:20px; box-shadow:0 4px 14px #0d3c3008 }
+.course .cover { width:calc(100% - 16px); margin:8px 8px 0; border-radius:13px }
+.cover .badge { left:10px; top:10px; border-radius:20px; box-shadow:0 2px 6px #0001 }
+.course-copy h3 { letter-spacing:-.035em; font-size:clamp(19px,1.5vw,23px); overflow-wrap:anywhere }
+.course-copy p svg { color:var(--accent) }
+.course-base { flex-wrap:wrap; gap:6px }
+.course-base strong { display:inline-flex; align-items:center; gap:5px; color:var(--accent) }
+.course-base strong::after { content:"↗"; font-size:16px; line-height:1 }
+.course:focus-within { outline:3px solid var(--focus); outline-offset:2px }
+@media(max-width:1040px) {
+  .header-inner { gap:0 }
+  .top nav { padding-bottom:6px }
+}
+@media(max-width:800px) {
+  .hero h1 { font-size:clamp(32px,6vw,48px) }
+  .hero-copy { padding-block:24px }
+  .starburst { font-size:36px }
+  .filter-row { flex-wrap:wrap }
+}
+@media(max-width:620px) {
+  .top nav { gap:4px; justify-content:space-between }
+  .top nav button { padding-inline:6px }
+  .hero { margin-block:12px 24px; grid-template-columns:56% 44% }
+  .hero-copy { padding:20px 0 20px 16px }
+  .hero h1 { font-size:clamp(26px,8.4vw,43px); overflow-wrap:anywhere }
+  .hero-copy p { font-size:13px; margin-block:10px 16px }
+  .hero-cta { min-height:42px; padding-inline:10px; font-size:13px }
+  .poster.front { width:84%; left:6%; top:35%; height:49% }
+  .poster.back { width:72%; right:9%; top:12% }
+  .poster>span { font-size:10px; overflow-wrap:anywhere }
+  .starburst { bottom:2%; font-size:28px }
+  .catalog .search input { width:100%; font-size:16px }
+  .filter-row { display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin:12px 0 16px }
+  .filter-row .chips { display:contents }
+  .filter-row button { justify-content:center; font-size:12px; padding:7px 5px; min-height:40px; gap:4px }
+  .filter-row .filter { grid-column:span 2 }
+}
+@media(max-width:360px) {
+  .filter-row button svg, .hero-cta svg { display:none }
+  .hero-copy { padding-left:12px }
+  .brand { gap:5px }
+}
+/* Keep the rear caption clear of the foreground photo. */
+.poster.back > span { align-items:flex-end; padding-left:49%; text-align:right; overflow-wrap:anywhere }
+@media(max-width:800px) {
+  .poster.back > span { display:none }
+  .poster.back { grid-template-rows:minmax(0,1fr) }
+}
+@media(max-width:360px) {
+  .hero:lang(ky) h1 { font-size:24px }
+}
