@@ -10,6 +10,14 @@ const clubDB = (() => {
       body: JSON.stringify(params), cache: 'no-store', signal: AbortSignal.timeout(10000)
     })
     if (!res.ok) {
+      if (name === 'submit' && res.status === 409) {
+        const body = await res.json().catch(() => null)
+        if (body?.message === 'schedule_conflict') {
+          let conflict = {}
+          try { conflict = JSON.parse(body.details) } catch {}
+          return {error:'schedule_conflict',conflict}
+        }
+      }
       const error = Error(String(res.status))
       if (name === 'teacher_contact') {
         const body = await res.json().catch(() => null)

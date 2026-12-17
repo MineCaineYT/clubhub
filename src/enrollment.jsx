@@ -53,6 +53,15 @@ function ApplyForm({club,t}){
   return
  }
  const result=await clubDB.apply({...data,target:club.id,code:id})
+ if(result.error==="schedule_conflict"){
+  const match=result.conflict
+  const lang=t("ru","ky")
+  const title=match?.title?.[lang]||match?.title?.ru
+  const detail=title?" «"+title+"» ("+gl(match.days,lang)+" · "+match.start+"–"+match.end+")":""
+  setError(t("Заявка не отправлена. "+(match?.pending?"Уже есть заявка на это время в кружок":"Конфликт расписания")+detail+". Выбери другое время.",
+   "Өтүнмө жөнөтүлгөн жок. "+(match?.pending?"Бул убакытка өтүнмө берилген":"Сабактардын убактысы дал келет")+detail+". Башка убакытты танда."))
+  return
+ }
  if(!result.ok){setError(messages[result.error]||messages.invalid);return}
  rememberCode(id);setSent(true)
  }catch{setError(t("Не удалось подтвердить отправку. Нажми ещё раз.","Жөнөтүү ырасталган жок. Кайра аракет кыл."))}
@@ -63,7 +72,7 @@ function ApplyForm({club,t}){
  <label>{t("Фамилия (кириллицей)","Фамилиясы (кириллица)")}<input name="family_name" required maxLength={50} autoComplete="family-name"/></label>
  <label>{t("Класс (7–11, буква A–Z)","Класс (7–11, A–Z)")}<input name="school_class" required placeholder="7A, 9B, 11C" maxLength={12}/></label>
 
- <p className="helper">{t("По имени, фамилии и классу проверим, не совпадает ли время занятий.","Аты-жөнү жана классы боюнча сабактардын убактысын текшеребиз.")}</p>
+ <p className="helper">{t("Проверим расписание и заявки на рассмотрении по имени, фамилии и классу.","Аты-жөнү жана классы боюнча жадыбалды жана каралып жаткан өтүнмөлөрдү текшеребиз.")}</p>
  <p className="helper">{t("Имя, фамилия, кружок и статус будут видны всем в списке последних 50 заявок.","Аты-жөнү, ийрим жана өтүнмөнүн абалы акыркы 50 өтүнмөнүн тизмесинде баарына көрүнөт.")}</p>
  {error&&<p className="warning" role="alert">{error}</p>}
  <button className="primary" disabled={busy}>{busy?t("Проверяем расписание…","Жадыбалды текшерүүдөбүз…"):t("Отправить заявку","Өтүнмө жөнөтүү")}</button>
