@@ -27,6 +27,15 @@ function ApplyForm({club,t}){
  const id=ticket.current.code
  setBusy(true);setError("")
  try{
+ const conflict=await clubDB.enrollmentConflict(club.id,data)
+ if(conflict){
+  const lang=t("ru","ky")
+  const title=conflict.title[lang]||conflict.title.ru
+  const when=gl(conflict.days,lang)+" · "+conflict.start+"–"+conflict.end
+  setError(t("Не получается записаться. В это время уже есть занятие в кружке «"+title+"» ("+when+"). Выбери другое время.",
+   "Бул убакта «"+title+"» ийриминде сабак бар ("+when+"). Башка убакытты танда."))
+  return
+ }
  const result=await clubDB.apply({...data,target:club.id,code:id})
  if(!result.ok){setError(messages[result.error]||messages.invalid);return}
  rememberCode(id);setSent(true)
@@ -38,9 +47,10 @@ function ApplyForm({club,t}){
  <label>{t("Фамилия","Фамилиясы")}<input name="family_name" required maxLength={50} autoComplete="family-name"/></label>
  <label>{t("Класс","Класс")}<input name="school_class" required placeholder="7А" maxLength={5}/></label>
 
+ <p className="helper">{t("По имени, фамилии и классу проверим, не совпадает ли время занятий.","Аты-жөнү жана классы боюнча сабактардын убактысын текшеребиз.")}</p>
  <p className="helper">{t("Имя, фамилия, кружок и статус будут видны всем в списке последних 50 заявок.","Аты-жөнү, ийрим жана өтүнмөнүн абалы акыркы 50 өтүнмөнүн тизмесинде баарына көрүнөт.")}</p>
  {error&&<p className="warning" role="alert">{error}</p>}
- <button className="primary" disabled={busy}>{busy?t("Отправляем…","Жөнөтүлүүдө…"):t("Отправить заявку","Өтүнмө жөнөтүү")}</button>
+ <button className="primary" disabled={busy}>{busy?t("Проверяем расписание…","Жадыбалды текшерүүдөбүз…"):t("Отправить заявку","Өтүнмө жөнөтүү")}</button>
  </form>
 }
 function RecentApplications({ui:{t,lang,state}}){

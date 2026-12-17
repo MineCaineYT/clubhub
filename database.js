@@ -39,6 +39,15 @@ const clubDB = (() => {
     }))
   }
 
+  // Match the identity and half-open time intervals used by clubhub_submit/check_places.
+  function pupilKey({name,surname,grade}) {
+    const clean = value => value.trim().replace(/ +/g,' ').toLowerCase()
+    return [clean(name),clean(surname),clean(grade).replace(/ /g,'')].join('|')
+  }
+  function overlaps(a,b) {
+    return a.id!==b.id && (a.days & b.days)!==0 && a.start<b.end && b.start<a.end
+  }
+
   const slot = 'clubhub-demo.session.v1'
   let timer
   function stored() {
@@ -112,6 +121,34 @@ const clubDB = (() => {
       if (Object.keys(schedule).some(id =>
         JSON.stringify(schedule[id].teacherContact) !== JSON.stringify(data.schedule[id].teacherContact)
       )) await this.save(data)
+    },
+    async enrollmentConflict(target,fields) {
+      if (!initial) return null
+      const pupil=pupilKey({name:fields.given_name,surname:fields.family_name,grade:fields.school_class})
+      const courses=initial.courses.filter(c=>!c.archived).map(c=>({...c,...initial.schedule[c.id]}))
+      const selected=courses.find(c=>c.id===target)
+      if (!selected) return null
+      const candidates=courses.filter(c=>overlaps(selected,c))
+      // Public rosters are a preview only. Approval always checks all records in SQL.
+      const matches=await Promise.allSettled(candidates.map(async c=>{
+        const roster=await this.roster(c.id)
+        return roster.some(row=>pupilKey(row)===pupil) ? {...c,days:c.days & selected.days} : null
+      }))
+      return matches.find(m=>m.status==='fulfilled' && m.value)?.value || null
+    },
+    reviewConflict(request,club,ui) {
+      if (request.kind!=='join') return null
+      const key=pupilKey(request)
+      const approved=ui.students.find(s=>pupilKey(s)===key)?.clubs || []
+      const pending=ui.state.queue.filter(q=>q.kind==='join' && q.id!==request.id && pupilKey(q)===key).map(q=>q.club)
+      const others=ui.state.clubs.filter(c=>overlaps(club,c))
+      const booked=others.find(c=>approved.includes(c.id))
+      const other=booked || others.find(c=>pending.includes(c.id))
+      if (!other) return null
+      const title=other.title[ui.lang] || other.title.ru
+      const message=booked ? ui.t("Пересечение с записью","Катталган ийрим менен убактысы дал келет")
+        : ui.t("Пересечение с другой заявкой","Башка өтүнмө менен убактысы дал келет")
+      return {blocked:!!booked,days:club.days & other.days,message:message+" «"+title+"» · "+other.start+"–"+other.end}
     },
     roster(target) {return rpc('roster',{target})},
     apply(params) { return rpc('submit',{...params,publish:true}) },
