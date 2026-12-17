@@ -64,3 +64,13 @@
   .admin-workspace .cm-row .cm-actions{grid-template-columns:minmax(0,1fr)}
   .admin-workspace .cm-form .cm-actions button{width:100%}
 }
+.badge.category-0{background:#c9f5dd;color:#184b38}
+.badge.category-1{background:#dce8ff;color:#2a4776}
+.badge.category-2{background:#f3dcfe;color:#623e72}
+.badge.category-3{background:#c8f2ff;color:#104a65}
+.badge.category-4{background:#ffe2da;color:#802f27}
+.badge.category-5{background:#ffedbd;color:#604511}
+.badge.category-6{background:#e8f3c6;color:#40551c}
+.cover .badge{max-width:calc(100% - 24px)}
+.badge svg{flex-shrink:0}
+.category-filter{width:min(100%,320px);min-height:42px;border:1px solid var(--control);border-radius:12px;background:var(--surface);color:var(--text);padding:8px 12px;font:inherit}
