@@ -83,10 +83,18 @@
 .history-action .secondary{min-height:44px;color:var(--muted)}
 .back-courses{margin-bottom:18px}
 
-.school-groups{display:grid;gap:7px;margin:16px 0;font-size:14px;font-weight:650}
-.school-groups select{width:100%;min-width:0;max-width:100%;padding:11px 8px;color:var(--text);background:var(--surface);border:1px solid var(--control);border-radius:10px;font:inherit}
-.school-groups{grid-template-columns:minmax(0,1fr)}
 .school-note{margin:16px 0;padding:12px 14px;border-left:3px solid var(--accent);border-radius:6px;background:var(--soft);color:var(--text);font-size:14px;line-height:1.5}
 .school-price{color:var(--accent);font-size:14px;font-weight:700;margin:2px 0 12px}
 .photo-source{color:var(--muted);font-size:13px}
 .course-copy h3,.poster span,.facts dd{overflow-wrap:anywhere}
+.group-list{display:grid;gap:8px;min-width:0;padding:0;border:0;margin:14px 0}
+.group-list legend{padding:0;margin-bottom:10px;font-weight:700;font-size:16px}
+.group-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font:inherit;font-size:14px;color:var(--text);padding:12px;border-radius:12px;border:1px solid var(--control);background:var(--surface)}
+.group-list button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.group-list button[aria-pressed=true] strong{color:var(--accent)}
+.group-list button:disabled{cursor:default;background:var(--soft);color:var(--muted)}
+.group-list button:enabled:hover{border-color:var(--accent)}
+.group-list span{display:grid;gap:4px}
+.group-list small,.group-list span:last-child{font-size:13px;color:var(--muted)}
+.group-list span:last-child{text-align:right;white-space:nowrap}
+.group-list strong{font-size:15px}

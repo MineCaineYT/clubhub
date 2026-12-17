@@ -12,6 +12,7 @@ const clubDB = (() => {
     if (!res.ok) {
       if (name === 'submit' && res.status === 409) {
         const body = await res.json().catch(() => null)
+        if (body?.message === 'group_grade_mismatch') return {error:body.message}
         if (body?.message === 'duplicate_application') return {error:'duplicate'}
         if (body?.message === 'schedule_conflict') {
           let conflict = {}

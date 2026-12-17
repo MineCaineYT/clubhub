@@ -5,22 +5,26 @@ function myCodes(){
 function rememberCode(code){
  try{localStorage.setItem(receiptSlot,JSON.stringify([code,...myCodes().filter(s=>s!==code)].slice(0,50)))}catch{}
 }
-function ApplyForm({club,t}){
+function ApplyForm({club,t,groups}){
  const [open,show]=Wo.useState(false),[busy,setBusy]=Wo.useState(false),[error,setError]=Wo.useState(""),[sent,setSent]=Wo.useState(false)
  const ticket=Wo.useRef(null)
  if(sent)return <div className="ch-box" role="status">
  <h3>{t("Заявка отправлена","Өтүнмө жөнөтүлдү")}</h3>
  <p>{t("Статус появится в разделе «Заявки».","Өтүнмөнүн абалы «Өтүнмөлөр» бөлүмүндө чыгат.")}</p></div>
- if(!club.free||!clubDB.online)return null
- if(!open)return <button type="button" className="primary" onClick={()=>show(true)}>{t("Записаться","Катталуу")}</button>
+ if(!clubDB.online)return null
+ if(!open)return <>
+ {groups.schedules(false,false,()=>{})}
+ {groups.any&&<button type="button" className="primary" onClick={()=>show(true)}>{t("Записаться","Катталуу")}</button>}
+ </>
  const messages={
+ group_grade_mismatch:t("Группа не подходит для этого класса.","Топ бул класска туура келбейт."),
  invalid:t("Проверь имя, фамилию и класс. Пример класса — 7A.","Атыңды, фамилияңды жана классыңды текшер. Мисалы, 7A."),
  full:t("Свободные места закончились.","Бош орун жок."),
  duplicate:t("Заявка уже подана. Проверь раздел «Заявки» или обратись к администратору.","Өтүнмө берилген. «Өтүнмөлөр» бөлүмүн текшер же администраторго кайрыл."),
  limit:t("Слишком много заявок. Попробуй позже.","Кийинчерээк кайтала.")
  }
  return <form className="ch-form" onSubmit={async e=>{
- e.preventDefault();if(busy)return
+ e.preventDefault();if(busy||!groups.ready)return
  const data=Object.fromEntries(new FormData(e.currentTarget))
  const namePattern=/^[А-Яа-яЁёҮүҢңӨө]+(?:[ ’'-][А-Яа-яЁёҮүҢңӨө]+)*$/
  for(const key of ["given_name","family_name"]){
@@ -38,7 +42,7 @@ function ApplyForm({club,t}){
   return
  }
  data.school_class=data.school_class.toUpperCase()
- const signature=JSON.stringify(data)
+ const signature=JSON.stringify([club.id,data])
  if(ticket.current?.signature!==signature)ticket.current={signature,code:crypto.randomUUID()}
  const id=ticket.current.code
  setBusy(true);setError("")
@@ -71,12 +75,13 @@ function ApplyForm({club,t}){
  <h3>{t("Заявка на запись","Катталууга өтүнмө")}</h3>
  <label>{t("Имя (кириллицей)","Аты (кириллица)")}<input name="given_name" required maxLength={50} autoComplete="given-name"/></label>
  <label>{t("Фамилия (кириллицей)","Фамилиясы (кириллица)")}<input name="family_name" required maxLength={50} autoComplete="family-name"/></label>
- <label>{t("Класс (7–11, буква A–Z)","Класс (7–11, A–Z)")}<input name="school_class" required placeholder="7A, 9B, 11C" maxLength={12}/></label>
+ <label>{t("Класс (7–11, буква A–Z)","Класс (7–11, A–Z)")}<input name="school_class" value={groups.grade} disabled={busy} onChange={e=>{groups.setGrade(e.target.value);setError("")}} required placeholder="7A, 9B, 11C" maxLength={12}/></label>
 
  <p className="helper">{t("Проверим расписание и заявки на рассмотрении по имени, фамилии и классу.","Аты-жөнү жана классы боюнча жадыбалды жана каралып жаткан өтүнмөлөрдү текшеребиз.")}</p>
  <p className="helper">{t("Имя, фамилия, кружок и статус будут видны всем в списке последних 50 заявок.","Аты-жөнү, ийрим жана өтүнмөнүн абалы акыркы 50 өтүнмөнүн тизмесинде баарына көрүнөт.")}</p>
+ {groups.schedules(true,busy,()=>setError(""))}
  {error&&<p className="warning" role="alert">{error}</p>}
- <button className="primary" disabled={busy}>{busy?t("Проверяем расписание…","Жадыбалды текшерүүдөбүз…"):t("Отправить заявку","Өтүнмө жөнөтүү")}</button>
+ <button className="primary" disabled={busy||!groups.ready}>{busy?t("Проверяем расписание…","Жадыбалды текшерүүдөбүз…"):t("Отправить заявку","Өтүнмө жөнөтүү")}</button>
  </form>
 }
 function RecentApplications({ui:{t,lang,state}}){
