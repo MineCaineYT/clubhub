@@ -51,13 +51,13 @@ function RosterSection({club,lang,t}){
   return ()=>{active=false}
  },[club.id,attempt,club.free])
  const number=school.groupNumber(club)
- const title=number?t('Группа '+number,number+'-топ'):club.title[lang].split(' · ').at(-1)
+ const title=club.groupName?club.groupName:number?t('Группа '+number,number+'-топ'):club.title[lang].split(' · ').at(-1)
  const classes={}
  for(const row of rows||[]){
   const grade=parseInt(row.grade,10)
   ;(classes[grade]??=[]).push(row)
  }
- const label=number&&club.grades?.length?title+' · '+club.title[lang].split(' · ')[1]:title
+ const label=(number||club.groupName)&&club.grades?.length?title+' · '+club.title[lang].split(' · ')[1]:title
  return <section className="roster-section" aria-live="polite">
   <h3>{label}</h3>
   <p>{Nl(club.days,lang)} · {club.start}–{club.end}</p>

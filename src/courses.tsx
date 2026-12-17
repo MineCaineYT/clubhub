@@ -241,7 +241,7 @@ export default function Courses({ui}){
   if(!teaching.teacher){fail(messages.invalid_teacher);return}
   if(shared){run('subject',draft,{...details,...teaching});return}
   if(!draft.grades.length){fail(t("Выберите хотя бы один класс.","Кеминде бир классты тандаңыз."));return}
-  const fields={grades:draft.grades,groupNumber:Number(get('groupNumber'))||null,parentId:draft.parentId||null,...teaching,...details,days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
+  const fields={groupName:get("groupName"),grades:draft.grades,groupNumber:Number(get('groupNumber'))||null,parentId:draft.parentId||null,...teaching,...details,days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
   if(fields.days&&!clubDB.schoolHours(fields)){fail(t("Пн с 16:10, вт–чт с 15:20. Окончание до 18:00 включительно.","Дүйшөмбү 16:10дон, шейшемби–бейшемби 15:20дан башталат. Аяктоо 18:00гө чейин."));return}
   if(!fields.days||fields.start>=fields.end||!fields.title.ru||!fields.teacher||!fields.room.ru||!fields.description.ru){fail(messages.invalid);return}
   run(draft.id?'update':'create',draft,fields)
@@ -272,7 +272,7 @@ export default function Courses({ui}){
  {!archive&&<button type="button" className="primary" disabled={busy} onClick={()=>addGroup(first)}><Plus size={16}/>{t('Добавить группу','Топ кошуу')}</button>}
  </div>
  {list.map(c=><section className="cm-group" key={c.id}>
- <div><h3>{list.some(row=>school.title(row,lang)!==school.title(c,lang))?c.title[lang]:school.groupNumber(c)?t('Группа ','Топ ')+school.groupNumber(c):school.title(c,lang)}</h3>
+ <div><h3>{c.groupName&&c.groupName+" · "}{list.some(row=>school.title(row,lang)!==school.title(c,lang))?c.title[lang]:school.groupNumber(c)?t('Группа ','Топ ')+school.groupNumber(c):school.title(c,lang)}</h3>
  <p>{t('Классы','Класстар')} · {c.grades?.join(', ')||'7–11'}　{t('Записано','Катталды')} · {c.capacity-c.free} / {c.capacity}</p>
  <p>{dayList(c.days,lang)} · {c.start}–{c.end}</p>
  <p>{c.teacher}{c.teacherOverride&&<strong className="cm-independent">{t('Отдельный преподаватель','Өзүнчө мугалим')}</strong>} · {c.room[lang]}{c.roomOverride&&<strong className="cm-independent">{t('Другой кабинет','Башка кабинет')}</strong>}</p>
@@ -306,6 +306,7 @@ export default function Courses({ui}){
  {!shared&&<>
  {creating&&<h3>{t('Первая группа','Биринчи топ')}</h3>}
  {draft.title[lang]&&<div><h3>{draft.title[lang]}</h3></div>}
+ <label>{t('Название группы · необязательно','Топтун аталышы · милдеттүү эмес')}<input name="groupName" maxLength={100} defaultValue={draft.id?draft.groupName||'':''} placeholder={t('Например, Начинающие','Мисалы, Башталгычтар')}/></label>
  <div className="cm-pair">
  <label>{t('Номер группы','Топтун номери')}<input type="number" name="groupNumber" min={1} max={99} required={!!draft.parentId} defaultValue={draft.groupNumber??''} placeholder={t('Без номера','Номерсиз')}/></label>
  <label>{t('Количество мест','Орундардын саны')}<input name="capacity" type="number" required min={1} max={500} defaultValue={draft.capacity}/></label>
