@@ -122,6 +122,14 @@ const clubDB = (() => {
       const row=await rpc('admin',{access_key:key})
       return row.data
     },
+    async removeStudent(student_id,target) {
+      if(!key||pending) throw Error('busy')
+      const result=await rpc('remove_student',{access_key:key,student_id,target})
+      if(!result.ok&&result.error!=='stale') throw Error('invalid')
+      const data=await this.adminUpdates()
+      if(!data) throw Error('network')
+      return {students:data.students,queue:data.queue,removed:!!result.ok}
+    },
     async review(id,decision) {
       try{
         const result=await rpc('review',{access_key:key,application_id:id,decision})

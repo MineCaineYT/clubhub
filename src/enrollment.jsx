@@ -69,7 +69,7 @@ function RecentApplications({ui:{t,lang,state}}){
   document.addEventListener("visibilitychange",refresh)
   return()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh)}
  },[])
- const labels={pending:t("На рассмотрении","Каралууда"),approved:t("Одобрено","Жактырылды"),rejected:t("Отклонено","Четке кагылды")}
+ const labels={removed:t("Запись отменена","Каттоо жокко чыгарылды"),pending:t("На рассмотрении","Каралууда"),approved:t("Одобрено","Жактырылды"),rejected:t("Отклонено","Четке кагылды")}
  const normalize=value=>value.normalize("NFC").toLowerCase().replace(/ё/g,"е")
  const terms=normalize(mode==="local"?"":query).split(/\s+/).filter(Boolean)
  const items=(rows||[]).map(item=>{

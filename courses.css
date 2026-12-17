@@ -30,3 +30,12 @@
 .teacher-numbers{display:grid;gap:4px;overflow-wrap:anywhere;user-select:text}
 .facts>div:has(.teacher-numbers){flex-wrap:wrap}
 .facts>div:has(.teacher-numbers) dd{margin-left:auto;max-width:100%}
+.group-rolls{display:grid;gap:18px}
+.group-rolls label{display:grid;gap:8px;width:min(100%,460px);min-width:0}
+.group-rolls select{width:100%;min-width:0;color:inherit;background:var(--surface);border:1px solid var(--muted);padding:12px;border-radius:10px;font:inherit}
+.group-rolls h2{font-size:20px;margin:0 0 12px;overflow-wrap:anywhere}
+.group-rolls ul{list-style:none;margin:0;padding:0}
+.group-rolls li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:anywhere}
+.group-rolls li .secondary{color:#ae283c}
+[data-theme=dark] .group-rolls li .secondary{color:#ffacb4}
+@media(max-width:490px){.group-rolls li{align-items:flex-start;flex-direction:column}}

@@ -3,7 +3,7 @@ import Courses from "./courses";
 
 import {Password} from "./password";
 import { useState } from "react";
-import { Check, Inbox, LogOut, Phone, Search, Settings2, ShieldCheck } from "lucide-react";
+import { Check, Inbox, LogOut, Search, Users, Settings2, ShieldCheck } from "lucide-react";
 import { days, dayList } from "../lib/clubs";
 
 import { PasswordSetup } from "./role-panels";
@@ -38,7 +38,7 @@ export default function Admin({ ui }: {ui: Ui}) {
       <div className="tabs admin-tabs" role="group" aria-label={t("Разделы администратора", "Администратордун бөлүмдөрү")}>
         <button aria-pressed={tab==="queue"} onClick={() => setTab("queue")}><Inbox/>{t("Заявки", "Өтүнмөлөр")} ({state.queue.length})</button>
         <button aria-pressed={tab==="edit"} onClick={() => setTab("edit")}><Settings2/>{t("Кружки", "Ийримдер")}</button>
-        <button aria-pressed={tab==="students"} onClick={() => setTab("students")}><Search/>{t("Ученики", "Окуучулар")}</button>
+        <button aria-pressed={tab==="students"} onClick={() => setTab("students")}><Users/>{t("Ученики", "Окуучулар")}</button>
       </div>
       {tab === "queue" ? <ApplicationQueue ui={ui}/> : tab === "edit" ? <Courses ui={ui}/> : <StudentDirectory ui={ui}/>}
     </>}
