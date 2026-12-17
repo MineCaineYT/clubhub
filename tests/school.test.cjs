@@ -30,7 +30,10 @@ test('grade eligibility, manual choice, full groups and changes of grade',()=>{
   assert.equal(pick('7B',groups[2].id).course.id,groups[0].id)
   assert.equal(pick('10A').ready,false)
   groups[1].free=0
-  assert.equal(pick('9A').selected.id,groups[2].id)
+  assert.equal(pick('11B').ready,false)
+  assert.equal(pick('9A').ready,false)
+  assert.equal(pick('9A',groups[1].id).ready,false)
+  assert.equal(pick('9A',groups[2].id).ready,true)
   groups[2].free=0
   assert.equal(pick('9A').ready,false)
 })

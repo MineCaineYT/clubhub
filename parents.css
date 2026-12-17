@@ -27,3 +27,14 @@
 .student-lookup .roster-picker{margin:0 0 18px;gap:12px}
 .roster-picker select{width:100%;padding:10px;border:1px solid var(--edge);border-radius:10px;font:inherit;background:var(--surface);color:var(--text)}
 .roster-picker .club-roster{margin:0}
+.school-apply{scroll-margin-top:12px}
+.group-list>small{color:var(--muted);line-height:1.45}
+.club-roster{margin-bottom:16px}
+.club-roster .family-groups{padding-right:4px}
+.roster-picker .family-groups{max-height:none;overflow:visible}
+.roster-section{border:1px solid var(--edge);border-radius:12px;padding:12px;margin-top:12px}
+.roster-section h3{font-size:16px;margin:0}
+.roster-section p{font-size:13px;color:var(--muted);margin:6px 0}
+.roster-section caption{font-size:14px;font-weight:700;text-align:left;color:var(--accent);padding:12px 0 8px}
+.roster-section th:last-child{width:64px}
+.club-roster{scroll-margin-top:12px}

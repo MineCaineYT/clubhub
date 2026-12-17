@@ -51,40 +51,47 @@ const school = (() => {
     if (card.count === 1) return card.start + '–' + card.end
     return card.count + (lang === 'ru' ? ' группы' : ' топ')
   }
+  function members(initial, clubs) {
+    const key = subject(initial)
+    return key ? clubs.filter(c=>!c.archived && subject(c)===key) : [initial]
+  }
+  function groupNumber(c) {
+    return c.title.ru.match(/Группа\s+(\d+)/i)?.[1]
+  }
   function useGroups(React, initial, {state,lang,t}, days) {
     const [grade,setGrade] = React.useState('')
     const [choice,choose] = React.useState('')
-    const key = subject(initial)
-    const all = key ? state.clubs.filter(c=>!c.archived && subject(c)===key) : [initial]
+    const all = members(initial,state.clubs)
     const mixed = all.some(c=>title(c,lang)!==title(initial,lang))
     const graded = all.some(c=>c.grades?.length)
     const number = Number(grade.trim().match(/^(1[01]|[789])(?:\s*[a-z])?$/i)?.[1])
     const matching = !graded || !number ? all : all.filter(c=>c.grades?.includes(number))
     const available = matching.filter(c=>c.free>0)
-    const selected = available.find(c=>c.id===choice) || (available.length===1 ? available[0] : null)
+    // A numbered group always requires an explicit choice, even if its sibling is full.
+    const manual = matching.length>1 || matching.some(groupNumber)
+    const selected = available.find(c=>c.id===choice) || (!manual && available[0]) || null
     const course = selected || available.find(c=>c.id===initial.id) || available[0] || matching[0] || initial
     const ready = !!selected && (!graded || !!number)
     const h = React.createElement
     function schedules(editing, busy, clear) {
-      if (all.length===1 && !graded) return null
-      if (editing && graded && !number)
-        return h('p',{className:'helper'},t('Введи класс, чтобы увидеть подходящие группы.','Топторду көрүү үчүн классыңды жаз.'))
+      if (all.length===1 && !graded && !manual) return null
       if (!matching.length)
-        return h('p',{role:'status',className:'warning'},t('Для этого класса групп нет.','Бул класс үчүн топтор жок.'))
+        return h('p',{role:'status',className:'warning'},t('Для этого класса групп нет. Дополнительные уроки доступны только для 7–9 классов.','Бул класс үчүн топтор жок. Кошумча сабактар 7–9-класстар үчүн гана.'))
       return h('fieldset',{className:'group-list',disabled:busy},
-        h('legend',null,editing && available.length>1 ? t('Выбери группу','Топту танда') : t('Расписание и места','Жадыбал жана орундар')),
+        h('legend',null,manual && available.length>0 && (editing || !graded) ? t('Выбери группу','Топту танда') : t('Расписание и места','Жадыбал жана орундар')),
+        graded && !number && h('small',null,t('Дополнительные уроки для 7–9 классов. При записи покажем группы твоего класса.','Кошумча сабактар 7–9-класстар үчүн. Катталууда классыңа ылайыктуу топтор көрсөтүлөт.')),
         ...matching.map(c=>{
           const open = c.free>0
           const active = selected?.id===c.id
           const label = mixed ? c.title[lang] : c.title[lang].split(' · ').slice(1).join(' · ') || c.title[lang]
           return h('button',{type:'button',key:c.id,disabled:!open,'aria-pressed':active,
             onClick:()=>{choose(c.id);clear()}},
-            h('span',null,h('strong',null,label),h('small',null,days(c.days,lang)+' · '+c.start+'–'+c.end)),
+            h('span',null,h('strong',null,active?'✓ '+label:label),h('small',null,days(c.days,lang)+' · '+c.start+'–'+c.end)),
             h('span',null,open ? t('Свободно','Бош орун') : t('Мест нет','Орун жок'),
               h('strong',null,Math.max(0,c.free)+' / '+c.capacity)))
         }))
     }
-    return {course,grade,ready,schedules,selected,multiple:all.length>1 || graded,
+    return {course,grade,graded,ready,schedules,selected,multiple:all.length>1 || graded || manual,
       any:all.some(c=>c.free>0),setGrade(value) {
         setGrade(value)
         if (graded && number!==parseInt(value,10) && number) choose('')
@@ -96,5 +103,5 @@ const school = (() => {
       t('За каждый пропуск без уважительной причины — штраф 200 сом.',
         'Себепсиз калтырылган ар бир сабак үчүн 200 сом айып пул салынат.'))
   }
-  return {image, price, catalog, heading, summary, useGroups, notice, samplePhone}
+  return {image, price, catalog, heading, summary, members, groupNumber, useGroups, notice, samplePhone}
 })()

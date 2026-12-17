@@ -106,6 +106,11 @@ const clubDB = (() => {
   window.addEventListener('pageshow',e=>{ if (e.persisted && key) location.reload() })
   return {
     enabled: true,
+    normalizeClass(value) {
+      const row={grade:value.toUpperCase().replace(/^(10|11|[7-9])\s+([А-ЯЁA-Z])$/, '$1$2')}
+      normalizeGrade(row)
+      return row.grade
+    },
     schoolHours({days,start,end}) {
       return Number.isInteger(days) && days>=1 && days<=15 &&
         [start,end].every(time=>/^(1[5-7]:[0-5][0-9]|18:00)$/.test(time)) &&
