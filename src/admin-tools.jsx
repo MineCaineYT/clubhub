@@ -8,7 +8,8 @@ function CourseCategory({ui:{t,lang},current}){
  const [value,choose]=React.useState(current)
  const [open,toggle]=React.useState(false)
  const [busy,lock]=React.useState(false)
- const [ru,setRu]=React.useState(""),[ky,setKy]=React.useState("")
+ const field=catalogTranslation.useField({ru:"",ky:""},48,t)
+ const {ru,ky}=field
  const [error,fail]=React.useState("")
  async function add(){
   if(busy||!ru.trim())return
@@ -16,8 +17,13 @@ function CourseCategory({ui:{t,lang},current}){
   try{
    const label=ru.trim().replace(/\s+/g," ")
    const existing=Object.values(clubCategories.byId).find(c=>c.ru.toLowerCase()===label.toLowerCase())
-   const item=existing||await clubDB.addCategory(label,ky.trim())
-   choose(item.id);toggle(false);setRu("");setKy("")
+   let translated=ky.trim()
+   if(!existing&&!translated){
+    try{translated=await catalogTranslation.translate(label,48)}
+    catch{fail(catalogTranslation.error(t));return}
+   }
+   const item=existing||await clubDB.addCategory(label,translated)
+   choose(item.id);toggle(false);field.reset()
   }catch(e){fail(toolsError(t,e))}finally{lock(false)}
  }
  return <div className="custom-category">
@@ -31,8 +37,9 @@ function CourseCategory({ui:{t,lang},current}){
   </label>
   <button type="button" className="link-button" disabled={busy} aria-expanded={open} onClick={()=>toggle(!open)}>{open?t("Отмена","Жокко чыгаруу"):t("+ Своя категория","+ Өз багытым")}</button>
   {open&&<div className="custom-category" onKeyDown={e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();add()}}}>
-   <label>{t("Название","Аталышы")}<input autoFocus maxLength={48} value={ru} onChange={e=>setRu(e.target.value)}/></label>
-   <label>{t("По-кыргызски (необязательно)","Кыргызча (милдеттүү эмес)")}<input maxLength={48} value={ky} onChange={e=>setKy(e.target.value)}/></label>
+   <label>{t("Название","Аталышы")}<input autoFocus maxLength={48} disabled={busy} {...field.source}/></label>
+   <label>{t("Перевод на кыргызский","Кыргызча котормосу")}<input maxLength={48} disabled={busy} {...field.target}/></label>
+   <small role="status">{field.status}</small>
    <button type="button" disabled={busy||!ru.trim()} className="secondary" onClick={add}>{t("Добавить и выбрать","Кошуу жана тандоо")}</button>
    {error&&<p className="warning" role="alert">{error}</p>}
   </div>}

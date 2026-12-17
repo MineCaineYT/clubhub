@@ -23,8 +23,8 @@ async function compress(file){
 function SubjectTerms({course,t}){
  const initial=school.terms(course)
  const [paid,setPaid]=useState(initial.amount>0)
- const [note,setNote]=useState(initial.note.ru)
- const [translation,translate]=useState(null)
+ const field=catalogTranslation.useField(initial.note,1600,t)
+ const note=field.ru
  const [amount,setAmount]=useState(initial.amount||'')
  const [period,setPeriod]=useState(initial.period)
  return <section className="cm-terms">
@@ -43,17 +43,13 @@ function SubjectTerms({course,t}){
    </select></label>
   </div>}
   <label>{t('Примечание для всех групп','Бардык топтор үчүн эскертүү')}
-   <textarea name="note" maxLength={1600} rows={3} value={note} onChange={e=>setNote(e.target.value)}/>
+   <textarea name="note" maxLength={1600} rows={3} {...field.source}/>
   </label>
   <p className="helper">{t('Оставьте поле пустым, чтобы скрыть примечание.','Эскертүүнү жашыруу үчүн талааны бош калтырыңыз.')}</p>
-  {note.trim() && note!==initial.note.ru && initial.note.ky && translation===null &&
-    <p className="helper">{t('Обновите перевод ниже. Без нового перевода в кыргызской версии появится русский текст.','Котормону төмөндө жаңыртыңыз. Жаңы котормосу жок болсо орусча текст көрсөтүлөт.')}</p>}
+  <small role="status">{field.status}</small>
   {note.trim()&&<details>
    <summary>{t('Примечание на кыргызском языке','Кыргызча эскертүү')}</summary>
-   <label>Эскертүү<textarea name="noteKy" rows={3} maxLength={1600} placeholder={note}
-    value={translation??(note===initial.note.ru?initial.note.ky:'')}
-    onChange={e=>translate(e.target.value)}/></label>
-   <p className="helper">{t('Без перевода будет показан русский текст.','Котормосу жок болсо орусча текст көрсөтүлөт.')}</p>
+   <label>Эскертүү<textarea name="noteKy" rows={3} maxLength={1600} {...field.target}/></label>
   </details>}
  </section>
 }
@@ -61,8 +57,7 @@ function Classroom({draft,common,t,lang}){
  const [custom,choose]=useState(!!draft.id&&!!draft.roomOverride)
  const base=draft.subjectRoom||draft.room
  const initial=common?base:draft.roomOverride&&draft.id?draft.room:{ru:'',ky:''}
- const [name,setName]=useState(initial.ru)
- const [translation,translate]=useState(null)
+ const field=catalogTranslation.useField(initial,100,t)
  const mode=common?'shared':custom?'custom':'inherit'
  return <section className="cm-instructor cm-room">
   <input type="hidden" name="roomMode" value={mode}/>
@@ -79,13 +74,13 @@ function Classroom({draft,common,t,lang}){
   </div>:<>
    <div className="cm-pair">
     <label>{t('Кабинет или место','Кабинет же жай')}
-     <input required name="room" maxLength={100} placeholder={t('Например, 204','Мисалы, 204')} value={name} onChange={e=>setName(e.target.value)}/>
+     <input required name="room" maxLength={100} placeholder={t('Например, 204','Мисалы, 204')} {...field.source}/>
     </label>
-    <label>Өтүүчү жер · {t('по желанию','милдеттүү эмес')}
-     <input name="roomKy" maxLength={100} placeholder={name}
-      value={translation??(name===initial.ru&&initial.ky!==initial.ru?initial.ky:'')} onChange={e=>translate(e.target.value)}/>
+    <label>Өтүүчү жер
+     <input name="roomKy" maxLength={100} {...field.target}/>
     </label>
    </div>
+   <small role="status">{field.status}</small>
    <p className="helper">{t('Если кабинет ещё не назначен, укажите «Уточняется».','Кабинет белгилене элек болсо, «Такталууда» деп жазыңыз.')}</p>
   </>}
  </section>
@@ -121,6 +116,21 @@ function Instructor({draft,common,contacts,t}){
    <p className="helper">{t('Номера видны в каталоге. Оставьте поле пустым, чтобы скрыть номер.','Номерлер каталогдо көрүнөт. Номерди жашыруу үчүн талааны бош калтырыңыз.')}</p>
   </fieldset>
  </section>
+}
+function Identity({draft,ui}){
+ const {t}=ui
+ const title=catalogTranslation.useField(draft.title,100,t)
+ const description=catalogTranslation.useField(draft.description,1600,t)
+ return <>
+ <div className="cm-pair cm-identity"><label>{t('Название кружка','Ийримдин аталышы')}<input required maxLength={100} name="title" {...title.source}/></label>
+ <CourseCategory ui={ui} current={draft.category}/></div>
+ <label>{t('Описание','Сүрөттөмө')}<textarea name="description" required maxLength={1600} rows={4} {...description.source}/></label>
+ <details><summary>{t('Проверить перевод на кыргызский','Кыргызча котормону текшерүү')}</summary>
+ <label>Аталышы<input name="titleKy" maxLength={100} {...title.target}/></label>
+ <label>Сүрөттөмө<textarea name="descriptionKy" rows={4} maxLength={1600} {...description.target}/></label>
+ </details>
+ <small role="status">{title.status||description.status}</small>
+ </>
 }
 export default function Courses({ui}){
  const {state,t,lang}=ui
@@ -200,10 +210,25 @@ export default function Courses({ui}){
   }catch(e){fail(messages[e.message]||messages.network);if(!draft)top.current?.scrollIntoView()}
   finally{lock(false)}
  }
- function submit(event){
+ async function submit(event){
   event.preventDefault()
-  const form=new FormData(event.currentTarget)
+  if(busy)return
+  const element=event.currentTarget
+  const form=new FormData(element)
   const get=k=>String(form.get(k)||'').trim()
+  const missing=['title','description','note','room'].filter(k=>get(k)&&!get(k+'Ky')&&element.elements.namedItem(k).type!=='hidden')
+  if(missing.length){
+   element.inert=true
+   lock(true)
+   try{
+    await Promise.all(missing.map(async key=>{
+     const limit=element.elements.namedItem(key+'Ky').maxLength
+     form.set(key+'Ky',await catalogTranslation.translate(get(key),limit))
+    }))
+   }catch{fail(catalogTranslation.error(t));return}
+   finally{element.inert=false;lock(false)}
+   if(!element.isConnected)return
+  }
   const localized=k=>({ru:get(k),ky:get(k+'Ky')||get(k)})
   const details=common?{terms:{amount:Number(get('amount')),period:get('period')||'quarter',
    note:{ru:get('note'),ky:get('note')?get('noteKy'):''}},title:localized('title'),description:localized('description'),category:get('category')}:
@@ -261,6 +286,7 @@ export default function Courses({ui}){
  </article>})}</>:<>
  <div className="cm-head"><button className="secondary" disabled={busy} onClick={()=>open(null)}><ArrowLeft size={16}/>{t('К списку','Тизмеге')}</button><h2>{shared?t('Изменить кружок','Ийримди өзгөртүү'):draft.id?t('Изменить группу','Топту өзгөртүү'):draft.parentId?t('Новая группа','Жаңы топ'):t('Новый кружок','Жаңы ийрим')}</h2></div>
  <form className="cm-form panel" onSubmit={submit}>
+ <p className="helper">{t('Google Translate переводит публичные поля на кыргызский после выхода из поля. Перевод можно исправить до сохранения.','Талаадан чыкканда Google Translate жалпыга ачык текстти кыргызчага которот. Сактоодон мурун котормону оңдосоңуз болот.')}</p>
  {common&&<>
  {shared&&<p className="helper">{t('Изменения применятся ко всем группам кружка, включая архивные.','Өзгөртүүлөр архивдеги топторду кошо бардык топторго колдонулат.')}</p>}
  <div className="cm-photo">
@@ -272,13 +298,7 @@ export default function Courses({ui}){
  }}/></label>
  {(image||draft.cover&&image===null)&&<button type="button" className="secondary" disabled={busy} onClick={()=>preview(image?null:'')}>{image?t('Отменить замену','Артка кайтуу'):t('Убрать фото','Сүрөттү алып салуу')}</button>}
  {error===messages.photo&&warning}</div></div>
- <div className="cm-pair cm-identity"><label>{t('Название кружка','Ийримдин аталышы')}<input required maxLength={100} name="title" defaultValue={draft.title.ru}/></label>
- <CourseCategory ui={ui} current={draft.category}/></div>
- <label>{t('Описание','Сүрөттөмө')}<textarea name="description" required maxLength={1600} rows={4} defaultValue={draft.description.ru}/></label>
- <details><summary>{t('Перевод на кыргызский · по желанию','Кыргызча котормо · милдеттүү эмес')}</summary>
- <label>Аталышы<input name="titleKy" maxLength={100} defaultValue={draft.title.ky===draft.title.ru?'':draft.title.ky}/></label>
- <label>Сүрөттөмө<textarea name="descriptionKy" rows={4} maxLength={1600} defaultValue={draft.description.ky===draft.description.ru?'':draft.description.ky}/></label>
- </details>
+ <Identity draft={draft} ui={ui}/>
  {classroom}
  {instructor}
  <SubjectTerms course={draft} t={t}/>
