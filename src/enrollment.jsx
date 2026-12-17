@@ -44,6 +44,7 @@ function ApplyForm({club,t}){
  setBusy(true);setError("")
  try{
  const conflict=await clubDB.enrollmentConflict(club.id,data)
+ if(conflict?.id===club.id){setError(messages.duplicate);return}
  if(conflict){
   const lang=t("ru","ky")
   const title=conflict.title[lang]||conflict.title.ru

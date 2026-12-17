@@ -12,6 +12,7 @@ const clubDB = (() => {
     if (!res.ok) {
       if (name === 'submit' && res.status === 409) {
         const body = await res.json().catch(() => null)
+        if (body?.message === 'duplicate_application') return {error:'duplicate'}
         if (body?.message === 'schedule_conflict') {
           let conflict = {}
           try { conflict = JSON.parse(body.details) } catch {}
@@ -69,7 +70,7 @@ const clubDB = (() => {
   // Match the identity and half-open time intervals used by clubhub_submit/check_places.
   function pupilKey({name,surname,grade}) {
     const clean = value => value.trim().replace(/ +/g,' ').toLowerCase()
-    return [clean(name),clean(surname),clean(grade).replace(/ /g,'')].join('|')
+    return [...[clean(name),clean(surname)].sort(),clean(grade).replace(/ /g,'')].join('|')
   }
   function overlaps(a,b) {
     return a.id!==b.id && (a.days & b.days)!==0 && a.start<b.end && b.start<a.end
@@ -187,7 +188,7 @@ const clubDB = (() => {
       const courses=initial.courses.filter(c=>!c.archived).map(c=>({...c,...initial.schedule[c.id]}))
       const selected=courses.find(c=>c.id===target)
       if (!selected) return null
-      const candidates=courses.filter(c=>overlaps(selected,c))
+      const candidates=[selected,...courses.filter(c=>overlaps(selected,c))]
       // Public rosters are a preview only. Approval always checks all records in SQL.
       const matches=await Promise.allSettled(candidates.map(async c=>{
         const roster=await this.roster(c.id)
@@ -200,6 +201,9 @@ const clubDB = (() => {
       const key=pupilKey(request)
       const approved=ui.students.filter(s=>pupilKey(s)===key).flatMap(s=>s.clubs)
       const pending=ui.state.queue.filter(q=>q.kind==='join' && q.id!==request.id && pupilKey(q)===key).map(q=>q.club)
+      if(approved.includes(club.id)||pending.includes(club.id)){
+        return {blocked:approved.includes(club.id),days:club.days,message:ui.t("Повторная заявка на этот кружок","Бул ийримге кайталанган өтүнмө")}
+      }
       const others=ui.state.clubs.filter(c=>overlaps(club,c))
       const booked=others.find(c=>approved.includes(c.id))
       const other=booked || others.find(c=>pending.includes(c.id))
