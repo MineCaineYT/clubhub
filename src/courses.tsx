@@ -57,6 +57,39 @@ function SubjectTerms({course,t}){
   </details>}
  </section>
 }
+function Classroom({draft,common,t,lang}){
+ const [custom,choose]=useState(!!draft.id&&!!draft.roomOverride)
+ const base=draft.subjectRoom||draft.room
+ const initial=common?base:draft.roomOverride&&draft.id?draft.room:{ru:'',ky:''}
+ const [name,setName]=useState(initial.ru)
+ const [translation,translate]=useState(null)
+ const mode=common?'shared':custom?'custom':'inherit'
+ return <section className="cm-instructor cm-room">
+  <input type="hidden" name="roomMode" value={mode}/>
+  <h3>{common?t('Кабинет кружка','Ийримдин кабинети'):t('Кабинет группы','Топтун кабинети')}</h3>
+  {common?<p className="helper">{t('Изменения затронут только группы без отдельного кабинета.','Өзүнчө кабинети жок топтордо гана өзгөрөт.')}</p>:
+   <div role="group" aria-label={t('Кабинет группы','Топтун кабинети')} className="cm-payment">
+    <button type="button" aria-pressed={!custom} onClick={()=>choose(false)}>{t('Как в кружке','Ийримдегидей')}</button>
+    <button type="button" aria-pressed={custom} onClick={()=>choose(true)}>{t('Другой кабинет','Башка кабинет')}</button>
+   </div>}
+  {mode==='inherit'?<div className="cm-inherited">
+   <strong>{base[lang]||base.ru}</strong>
+   <input type="hidden" name="room" value={base.ru}/>
+   <input type="hidden" name="roomKy" value={base.ky||base.ru}/>
+  </div>:<>
+   <div className="cm-pair">
+    <label>{t('Кабинет или место','Кабинет же жай')}
+     <input required name="room" maxLength={100} placeholder={t('Например, 204','Мисалы, 204')} value={name} onChange={e=>setName(e.target.value)}/>
+    </label>
+    <label>Өтүүчү жер · {t('по желанию','милдеттүү эмес')}
+     <input name="roomKy" maxLength={100} placeholder={name}
+      value={translation??(name===initial.ru&&initial.ky!==initial.ru?initial.ky:'')} onChange={e=>translate(e.target.value)}/>
+    </label>
+   </div>
+   <p className="helper">{t('Если кабинет ещё не назначен, укажите «Уточняется».','Кабинет белгилене элек болсо, «Такталууда» деп жазыңыз.')}</p>
+  </>}
+ </section>
+}
 function Instructor({draft,common,contacts,t}){
  const [custom,setCustom]=useState(!!draft.id&&!!draft.teacherOverride)
  const shared=contacts.find(c=>c.id==='teacher:'+school.family(draft))
@@ -97,6 +130,7 @@ export default function Courses({ui}){
  const shared=draft?.shared
  const creating=draft&&!draft.id&&!draft.parentId
  const common=shared||creating
+ const classroom=draft&&<Classroom draft={draft} common={common} lang={lang} t={t}/>
  const instructor=draft&&<Instructor draft={draft} common={common} contacts={ui.contacts||[]} t={t}/>
  const Cover=globalThis.ClubCover
  const [expanded,expand]=useState('')
@@ -116,6 +150,8 @@ export default function Courses({ui}){
   requestAnimationFrame(()=>top.current?.scrollIntoView({block:'start'}))
  }
  const messages={
+  invalid_room:t('Проверьте название кабинета.','Кабинеттин аталышын текшериңиз.'),
+  room_conflict:t('Кабинет занят в это время. Выберите другой кабинет или время.','Кабинет бул убакта бош эмес. Башка кабинет же убакыт тандаңыз.'),
   invalid_contact:t('Укажите телефон с кодом страны.','Өлкө кодун көрсөтүңүз.'),
   invalid_terms:t('Проверьте сумму и период оплаты.','Сумманы жана төлөм мөөнөтүн текшериңиз.'),
   group_duplicate:t("Для этих классов такая группа уже есть, в том числе в архиве. Укажите другой номер.","Бул класстар үчүн мындай топ бар. Башка номерди көрсөтүңүз."),
@@ -132,6 +168,15 @@ export default function Courses({ui}){
  }
  async function run(operation,c,fields=null){
   if(busy)return
+  const conflict=school.roomConflict(state.clubs,operation,c,fields)
+  if(conflict){
+   const {a,b,days:mask,start,end}=conflict
+   const location=a.room[lang]||a.room.ru
+   fail(t('Конфликт кабинетов','Кабинеттердин убактысы дал келет')+' · '+location+' · '+dayList(mask,lang)+' · '+start+'–'+end+
+    '. «'+(a.title[lang]||a.title.ru)+'» '+t('и','жана')+' «'+(b.title[lang]||b.title.ru)+'». '+t('Выберите другой кабинет или время.','Башка кабинет же убакыт тандаңыз.'))
+   if(!draft)top.current?.scrollIntoView()
+   return
+  }
   const warning=clubDB.teacherWarning(ui,operation,c,fields)
   if(warning){fail(warning);return}
   if(operation==='delete'&&!confirm(t('Удалить группу без возможности восстановления?','Ийримди биротоло өчүрөсүзбү?')+'\n'+c.title[lang]))return
@@ -163,11 +208,12 @@ export default function Courses({ui}){
   if(!details.title.ru||!details.description.ru){fail(t('Заполните название и описание.','Аталышын жана сүрөттөмөнү толтуруңуз.'));return}
   const phone=get('phone').replace(/[ ()-]/g,''), whatsapp=get('whatsapp').replace(/[ ()-]/g,'')
   if([phone,whatsapp].some(value=>value&&!/^[+][1-9][0-9]{6,14}$/.test(value))){fail(t("Укажите номер с кодом страны, начиная с +.","Номерди + жана өлкө коду менен жазыңыз."));return}
-  const teaching={teacherMode:get('teacherMode'),teacher:get('teacher'),phone,whatsapp}
+  const teaching={room:localized('room'),roomMode:get('roomMode'),teacherMode:get('teacherMode'),teacher:get('teacher'),phone,whatsapp}
+  if(!teaching.room.ru){fail(messages.invalid_room);return}
   if(!teaching.teacher){fail(messages.invalid_teacher);return}
   if(shared){run('subject',draft,{...details,...teaching});return}
   if(!draft.grades.length){fail(t("Выберите хотя бы один класс.","Кеминде бир классты тандаңыз."));return}
-  const fields={grades:draft.grades,groupNumber:Number(get('groupNumber'))||null,parentId:draft.parentId||null,...teaching,...details,room:localized('room'),days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
+  const fields={grades:draft.grades,groupNumber:Number(get('groupNumber'))||null,parentId:draft.parentId||null,...teaching,...details,days:draft.days,capacity:+get('capacity'),start:get('start'),end:get('end')}
   if(fields.days&&!clubDB.schoolHours(fields)){fail(t("Пн с 16:10, вт–чт с 15:20. Окончание до 18:00 включительно.","Дүйшөмбү 16:10дон, шейшемби–бейшемби 15:20дан башталат. Аяктоо 18:00гө чейин."));return}
   if(!fields.days||fields.start>=fields.end||!fields.title.ru||!fields.teacher||!fields.room.ru||!fields.description.ru){fail(messages.invalid);return}
   run(draft.id?'update':'create',draft,fields)
@@ -201,7 +247,7 @@ export default function Courses({ui}){
  <div><h3>{list.some(row=>school.title(row,lang)!==school.title(c,lang))?c.title[lang]:school.groupNumber(c)?t('Группа ','Топ ')+school.groupNumber(c):school.title(c,lang)}</h3>
  <p>{t('Классы','Класстар')} · {c.grades?.join(', ')||'7–11'}　{t('Записано','Катталды')} · {c.capacity-c.free} / {c.capacity}</p>
  <p>{dayList(c.days,lang)} · {c.start}–{c.end}</p>
- <p>{c.teacher}{c.teacherOverride&&<strong className="cm-independent">{t('Отдельный преподаватель','Өзүнчө мугалим')}</strong>} · {c.room[lang]}</p>
+ <p>{c.teacher}{c.teacherOverride&&<strong className="cm-independent">{t('Отдельный преподаватель','Өзүнчө мугалим')}</strong>} · {c.room[lang]}{c.roomOverride&&<strong className="cm-independent">{t('Другой кабинет','Башка кабинет')}</strong>}</p>
  {!clubDB.schoolHours(c)&&<p className="warning">{t('Проверьте время','Убакытты текшериңиз')}</p>}</div>
  <div className="cm-actions">
  <button disabled={busy} className="secondary" onClick={()=>open(c)}><Pencil size={16}/>{t('Изменить группу','Топту өзгөртүү')}</button>
@@ -230,6 +276,7 @@ export default function Courses({ui}){
  <label>Аталышы<input name="titleKy" maxLength={100} defaultValue={draft.title.ky===draft.title.ru?'':draft.title.ky}/></label>
  <label>Сүрөттөмө<textarea name="descriptionKy" rows={4} maxLength={1600} defaultValue={draft.description.ky===draft.description.ru?'':draft.description.ky}/></label>
  </details>
+ {classroom}
  {instructor}
  <SubjectTerms course={draft} t={t}/>
  </>}
@@ -248,11 +295,7 @@ export default function Courses({ui}){
  <p className="helper">{t("Пн с 16:10, вт–чт с 15:20. Окончание до 18:00 включительно.","Дүйшөмбү 16:10дон, шейшемби–бейшемби 15:20дан башталат. Аяктоо 18:00гө чейин.")}</p>
  <div className="cm-pair"><label>{t('Начало','Башталышы')}<input required name="start" type="time" min={draft.days&1?"16:10":"15:20"} max="17:59" defaultValue={draft.start}/></label>
  <label>{t('Окончание','Аякташы')}<input required name="end" type="time" min={draft.days&1?"16:11":"15:21"} max="18:00" defaultValue={draft.end}/></label></div>
- {!creating&&instructor}
- <div className="cm-pair">
- <label>{t('Кабинет или место','Кабинет же жай')}<input name="room" required maxLength={100} defaultValue={draft.room.ru}/></label>
- <label>Өтүүчү жер · {t('по желанию','милдеттүү эмес')}<input name="roomKy" maxLength={100} defaultValue={draft.room.ky===draft.room.ru?'':draft.room.ky}/></label>
- </div>
+ {!creating&&<>{classroom}{instructor}</>}
  </>}
  {warning}<div className="cm-actions"><button className="primary" disabled={busy}>{busy?t('Обработка…','Күтүңүз…'):shared?t('Сохранить для всех групп','Бардык топтор үчүн сактоо'):t('Сохранить','Сактоо')}</button>
  <button type="button" className="secondary" disabled={busy} onClick={()=>open(null)}>{t('Отмена','Жокко чыгаруу')}</button></div>

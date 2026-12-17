@@ -22,7 +22,7 @@ const clubDB = (() => {
       }
       if(['course','subject','teaching'].includes(name) && [400,409].includes(res.status)){
         const body=await res.json().catch(()=>null)
-        if(['teacher_conflict','invalid_teacher'].includes(body?.message))throw Error(body.message)
+        if(['teacher_conflict','invalid_teacher','room_conflict'].includes(body?.message))throw Error(body.message)
       }
       const error = Error(String(res.status))
       if (name === 'teacher_contact') {

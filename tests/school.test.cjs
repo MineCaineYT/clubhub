@@ -99,3 +99,29 @@ test('different instructors show only their own public contacts in each group',(
   }
   assert.equal(school.samplePhone(groups[0],ru=>ru),null)
 })
+
+test('rooms match across languages and ignore unspecified locations',()=>{
+  assert.equal(school.sameRoom({ru:'Каб. № 204'},{ky:'204-кабинет'}),true)
+  assert.equal(school.sameRoom({ru:'Спортзал'},{ru:'спортзал'}),true)
+  assert.equal(school.sameRoom({ru:'204А'},{ru:'204'}),false)
+  const unknown={ru:'Уточняется',ky:'Такталууда'}
+  assert.equal(school.sameRoom(unknown,unknown),false)
+})
+
+test('shared room respects overrides, archive and adjacent lessons',()=>{
+  const a={id:'a',subjectKey:'math',days:6,start:'15:20',end:'16:10',room:{ru:'201'}}
+  const b={...a,id:'b',days:2,start:'15:40',room:{ru:'Кабинет 204'},roomOverride:true}
+  const shared={room:{ru:'204'}}
+  const check=other=>school.roomConflict([a,other],'subject',a,shared)
+  const hit=check(b)
+  assert.deepEqual([hit.days,hit.start,hit.end],[2,'15:40','16:10'])
+  assert.equal(check({...b,room:{ru:'301'}}),null)
+  assert.ok(check({...b,roomOverride:false,room:{ru:'301'}}))
+  assert.equal(check({...b,days:8}),null)
+  assert.equal(check({...b,start:'16:10',end:'17:00'}),null)
+  const archived={...b,archived:true}
+  assert.equal(check(archived),null)
+  assert.ok(school.roomConflict([{...a,...shared},archived],'restore',archived))
+  assert.ok(school.roomConflict([b],'create',{...a,id:null},shared))
+  assert.ok(school.roomConflict([a,b],'update',a,shared))
+})

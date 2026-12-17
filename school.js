@@ -80,6 +80,39 @@ const school = (() => {
     if (c.groupNumber !== undefined) return c.groupNumber
     return c.title.ru.match(/Группа\s+(\d+)/i)?.[1]
   }
+  function roomKey(label) {
+    const key=(label||'').toLowerCase().replace(/[\s№#.]/g,'')
+      .replace(/^(кабинет|каб|класс|аудитория|ауд|room)-?([0-9])/,'$2')
+      .replace(/([0-9])-?(кабинет|каб|класс|аудитория|ауд)$/,'$1')
+    return ['','-','—','уточняется','такталууда','неуказано','неуказан','онлайн','online'].includes(key)?'':key
+  }
+  function sameRoom(a,b) {
+    const keys=[roomKey(a?.ru),roomKey(a?.ky)].filter(Boolean)
+    return keys.includes(roomKey(b?.ru))||keys.includes(roomKey(b?.ky))
+  }
+  function roomConflict(clubs,operation,course,fields) {
+    const active=clubs.filter(c=>!c.archived)
+    let targets=[]
+    if(operation==='subject') {
+      targets=active.filter(c=>family(c)===family(course)&&!c.roomOverride)
+        .map(c=>({...c,room:fields.room}))
+    } else if(operation==='restore') targets=[course]
+    else if(operation==='create'||(operation==='update'&&!course.archived)) {
+      targets=[{...course,...fields,id:course.id}]
+    }
+    const changed=new Set(targets.map(c=>c.id))
+    const others=active.filter(c=>!changed.has(c.id))
+    for(const a of targets){
+      for(const b of others){
+        const days=a.days&b.days
+        const start=a.start>b.start?a.start:b.start
+        const end=a.end<b.end?a.end:b.end
+        if(days && start<end && sameRoom(a.room,b.room))return {a,b,days,start,end}
+      }
+      others.push(a)
+    }
+    return null
+  }
   function contactLabel(course,t) {
     const {phone,whatsapp}=course.teacherContact||{}
     if(!phone&&!whatsapp)return samplePhone(course,t)||''
@@ -90,6 +123,7 @@ const school = (() => {
     const [grade,setGrade] = React.useState('')
     const [choice,choose] = React.useState('')
     const all = members(initial,state.clubs)
+    const separateRooms=all.some(c=>c.room?.[lang]!==initial.room?.[lang])
     const perGroup=all.some(c=>c.teacher!==initial.teacher ||
       c.teacherContact?.phone!==initial.teacherContact?.phone ||
       c.teacherContact?.whatsapp!==initial.teacherContact?.whatsapp ||
@@ -120,13 +154,14 @@ const school = (() => {
           return h(editing?'button':'div',editing?{type:'button',key:c.id,disabled:!open,'aria-pressed':active,
             onClick:()=>{choose(c.id);clear()}}:{key:c.id,className:'group-preview'},
             h('span',null,h('strong',null,active?'✓ '+label:label),h('small',null,days(c.days,lang)+' · '+c.start+'–'+c.end),
+              separateRooms&&h('small',{className:'group-location'},t('Место','Өтүүчү жер')+' · '+c.room[lang]),
               perGroup&&h('small',{className:'group-instructor'},c.teacher),
               perGroup&&contactLabel(c,t)&&h('small',null,contactLabel(c,t))),
             h('span',null,open ? t('Свободно','Бош орун') : t('Мест нет','Орун жок'),
               h('strong',null,Math.max(0,c.free)+' / '+c.capacity)))
         }))
     }
-    return {course,grade,perGroup,graded:extra,ready,schedules,selected,multiple:all.length>1 || graded || manual,
+    return {course,grade,perGroup,separateRooms,graded:extra,ready,schedules,selected,multiple:all.length>1 || graded || manual,
       any:all.some(c=>c.free>0),setGrade(value) {
         setGrade(value)
         if (graded && number!==parseInt(value,10) && number) choose('')
@@ -139,5 +174,5 @@ const school = (() => {
     return h('div', {className:'school-note'},
       h('strong', null, t('Примечание. ', 'Эскертүү. ')),text)
   }
-  return {family, title, image, terms, periods, price, catalog, heading, summary, members, groupNumber, useGroups, notice, samplePhone}
+  return {roomKey, sameRoom, roomConflict, family, title, image, terms, periods, price, catalog, heading, summary, members, groupNumber, useGroups, notice, samplePhone}
 })()

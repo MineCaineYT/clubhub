@@ -144,3 +144,4 @@
 .group-list .group-instructor{color:var(--text);font-weight:600}
 .group-list span:first-child{min-width:0;overflow-wrap:anywhere}
 @media(max-width:550px){.cm-instructor .cm-payment button{padding:10px;font-size:13px;flex:auto}}
+.group-list .group-location{font-weight:600;color:var(--text)}
