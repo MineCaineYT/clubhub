@@ -204,7 +204,7 @@ const clubDB = (() => {
       if(approved.includes(club.id)||pending.includes(club.id)){
         return {blocked:approved.includes(club.id),days:club.days,message:ui.t("Повторная заявка на этот кружок","Бул ийримге кайталанган өтүнмө")}
       }
-      const others=ui.state.clubs.filter(c=>overlaps(club,c))
+      const others=ui.state.clubs.filter(c=>!c.archived && overlaps(club,c))
       const booked=others.find(c=>approved.includes(c.id))
       const other=booked || others.find(c=>pending.includes(c.id))
       if (!other) return null

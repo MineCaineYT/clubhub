@@ -82,3 +82,11 @@
 .history-action p{margin:0}
 .history-action .secondary{min-height:44px;color:var(--muted)}
 .back-courses{margin-bottom:18px}
+
+.school-groups{display:grid;gap:7px;margin:16px 0;font-size:14px;font-weight:650}
+.school-groups select{width:100%;min-width:0;max-width:100%;padding:11px 8px;color:var(--text);background:var(--surface);border:1px solid var(--control);border-radius:10px;font:inherit}
+.school-groups{grid-template-columns:minmax(0,1fr)}
+.school-note{margin:16px 0;padding:12px 14px;border-left:3px solid var(--accent);border-radius:6px;background:var(--soft);color:var(--text);font-size:14px;line-height:1.5}
+.school-price{color:var(--accent);font-size:14px;font-weight:700;margin:2px 0 12px}
+.photo-source{color:var(--muted);font-size:13px}
+.course-copy h3,.poster span,.facts dd{overflow-wrap:anywhere}

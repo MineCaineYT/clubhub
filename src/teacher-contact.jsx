@@ -28,7 +28,7 @@ function TeacherContact({club,t}){
  const valid=value=>/^\+[1-9]\d{6,14}$/.test(value)
  const phone=valid(contact.phone)?contact.phone:null
  const whatsapp=valid(contact.whatsapp)?contact.whatsapp:null
- if(!phone&&!whatsapp)return t("Не указаны","Көрсөтүлгөн жок")
+ if(!phone&&!whatsapp)return school.samplePhone(club,t)||t("Не указаны","Көрсөтүлгөн жок")
  return <span className="teacher-numbers">
   {phone&&phone!==whatsapp&&<span>{phone}</span>}
   {whatsapp&&<span>{phone===whatsapp?t("Тел. и WhatsApp","Тел. жана WhatsApp"):"WhatsApp"} · {whatsapp}</span>}
