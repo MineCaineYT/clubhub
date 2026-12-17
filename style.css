@@ -154,29 +154,24 @@ body { isolation: isolate; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .space-nebula {
-    translate: calc(46px * var(--space-scroll, 0)) calc(-55px * var(--space-scroll, 0));
-  }
-
-  .space-nebula::after {
-    opacity: calc(.45 + .55 * var(--space-scroll, 0));
-  }
-
-  .space-stars::before {
-    translate: 0 calc(-32px * var(--space-scroll, 0));
-    animation: space-drift 24s ease-in-out infinite alternate;
-  }
-
-  .space-stars::after {
-    translate: calc(18px * var(--space-scroll, 0)) calc(-72px * var(--space-scroll, 0));
-    animation: space-drift 17s ease-in-out infinite alternate-reverse;
-  }
-
-  @keyframes space-drift {
-    to { transform: translate(-20px, -16px); }
+  .modal, .admin-workspace textarea {scroll-behavior:smooth}
+  .modal {scroll-padding-top:80px}
+}
+@media (prefers-reduced-motion: no-preference) and (pointer:fine) {
+  html:not(.light-scroll) .space-stars::before {animation:space-drift 24s ease-in-out infinite alternate}
+  html:not(.light-scroll) .space-stars::after {animation:space-drift 17s ease-in-out infinite alternate-reverse}
+  @keyframes space-drift {to {transform:translate(-20px,-16px)}}
+  @supports (animation-timeline:scroll()) {
+    html:not(.light-scroll) .space-nebula {
+      animation:nebula-scroll linear both;
+      animation-timeline:scroll(root);
+    }
+    @keyframes nebula-scroll {to {transform:translate(46px,-55px)}}
   }
 }
-
+.light-scroll .course,.light-scroll .hero-copy,.light-scroll .hero-visual {animation:none}
+.light-scroll .overlay {backdrop-filter:none}
+.modal {overscroll-behavior:contain}
 .demo-note{font-size:14px;color:var(--muted);padding-top:14px;text-align:center}.demo-reset { display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between; align-items:center; border-top:1px solid var(--edge); padding-top:18px; margin-top:28px; }
 .demo-reset p { margin:0; flex:1 1 280px; color:var(--muted); font-size:14px; }
 .admin-workspace .workspace { padding-top:8px; }

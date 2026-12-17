@@ -41,3 +41,26 @@
 @media(max-width:490px){.group-rolls li{align-items:flex-start;flex-direction:column}}
 
 .admin-workspace > details.panel.narrow{margin-top:18px}
+
+/* Keep action groups comfortably separated even when a row wraps. */
+.admin-workspace :is(.admin-tabs,.button-row,.chips,.cm-actions,.days){gap:10px}
+.admin-workspace :is(.admin-tabs,.button-row,.chips,.cm-actions,.days) button{min-height:44px}
+.admin-workspace .cm-form .days button{min-width:44px}
+.admin-workspace .cm-form label:not(.cm-upload){margin:0}
+.admin-workspace .cm-form details[open] label{margin-top:14px}
+.admin-workspace .cm > .link-button{justify-self:start;min-height:36px;display:flex;align-items:center}
+.admin-workspace .cm-photo .secondary{margin:12px 10px 0 0}
+.admin-workspace > details.panel > .admin-editor{padding:6px 0 0}
+.admin-workspace .admin-request .button-row button{flex:1 1 auto}
+@media(max-width:600px){
+  .admin-workspace .cm-row .cm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-workspace .cm-row .cm-actions .cm-danger{grid-column:1/-1}
+  .admin-workspace .cm-actions button{padding-inline:8px;overflow-wrap:anywhere}
+  .admin-workspace .cm-form .cm-actions button{flex:1 1 auto}
+  .admin-workspace .cm-form .days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .admin-workspace .cm-photo .secondary{width:100%;margin-right:0;justify-content:center}
+}
+@media(max-width:360px){
+  .admin-workspace .cm-row .cm-actions{grid-template-columns:minmax(0,1fr)}
+  .admin-workspace .cm-form .cm-actions button{width:100%}
+}
