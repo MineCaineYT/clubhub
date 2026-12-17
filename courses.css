@@ -39,3 +39,5 @@
 .group-rolls li .secondary{color:#ae283c}
 [data-theme=dark] .group-rolls li .secondary{color:#ffacb4}
 @media(max-width:490px){.group-rolls li{align-items:flex-start;flex-direction:column}}
+
+.admin-workspace > details.panel.narrow{margin-top:18px}
