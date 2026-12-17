@@ -1,8 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
-<defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#0b625c"/><stop offset="1" stop-color="#102b39"/></linearGradient></defs>
-<path fill="url(#g)" d="M0 0h800v500H0z"/>
-<g fill="none" stroke="#a6f1dc" opacity=".28" transform="rotate(-25 400 250)">
-<ellipse cx="400" cy="250" rx="380" ry="139"/><ellipse cx="400" cy="250" rx="460" ry="175"/><ellipse cx="400" cy="250" rx="550" ry="215"/></g>
-<g stroke="#b0fbe1" fill="none" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
-<path d="m400 150 115 57-115 57-115-57zM285 250l115 57 115-57m-230 43 115 57 115-57"/></g>
-<g fill="#ffd981"><circle cx="150" cy="248" r="11"/><circle cx="652" cy="253" r="8"/><path d="m603 65 7 23 23 7-23 7-7 23-7-23-23-7 23-7z"/></g></svg>
+  <defs>
+    <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+      <path d="M50 0H0V50" stroke="#a0a8de" fill="none" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="500" fill="#d9ddff"/>
+  <rect width="800" height="500" fill="url(#grid)"/>
+  <g transform="translate(400 250) rotate(-10)" stroke="#17192b" stroke-width="9">
+    <rect x="-172" y="-110" width="370" height="265" rx="18" fill="#17192b"/>
+    <rect x="-185" y="-132" width="370" height="265" rx="18" fill="#fffdf6"/>
+    <path d="M-182-75H182M-155-102h12m11 0h12m11 0h12"/>
+    <path d="M-55-22l-60 50 60 50M55-22l60 50-60 50M20-38-20 94" fill="none" stroke-width="20"/>
+  </g>
+  <g stroke="#ff622d" stroke-width="24" transform="translate(598 131)">
+    <path d="M0-69V69M-69 0H69"/>
+    <path transform="rotate(45)" d="M0-69V69M-69 0H69"/>
+  </g>
+</svg>
