@@ -20,6 +20,25 @@ const clubDB = (() => {
     return res.json()
   }
 
+  // The catalog exposes schedule, but never the admin's contacts array.
+  // Copy only validated teacher numbers for active courses.
+  function publicSchedule({schedule, courses, contacts}) {
+    const active = new Set(courses.filter(c => !c.archived && c.id !== 'admin').map(c => c.id))
+    return Object.fromEntries(Object.entries(schedule).map(([id, slot]) => {
+      const {teacherContact, ...details} = slot
+      if (active.has(id)) {
+        const entry = contacts.find(c => c.id === id)
+        details.teacherContact = {}
+        for (const field of ['phone', 'whatsapp']) {
+          const value = entry?.[field]
+          if (typeof value === 'string' && /^\+[1-9]\d{6,14}$/.test(value))
+            details.teacherContact[field] = value
+        }
+      }
+      return [id, details]
+    }))
+  }
+
   const slot = 'clubhub-demo.session.v1'
   let timer
   function stored() {
@@ -77,7 +96,23 @@ const clubDB = (() => {
         throw e
       }finally{pending=false}
     },
-    teacherContact(target) {return rpc('teacher_contact',{target})},
+    async teacherContact(target) {
+      const published = initial?.schedule?.[target]?.teacherContact
+      if (published) return published
+      // Older catalogs may still use the dedicated RPC.
+      try { return await rpc('teacher_contact',{target}) }
+      catch (error) {
+        if (error.code !== 'PGRST202') throw error
+        const fresh = (await rpc('catalog')).data
+        return fresh.schedule[target]?.teacherContact ?? {error:'PGRST202'}
+      }
+    },
+    async syncContacts(data) {
+      const schedule = publicSchedule(data)
+      if (Object.keys(schedule).some(id =>
+        JSON.stringify(schedule[id].teacherContact) !== JSON.stringify(data.schedule[id].teacherContact)
+      )) await this.save(data)
+    },
     roster(target) {return rpc('roster',{target})},
     apply(params) { return rpc('submit',{...params,publish:true}) },
     statuses(codes) {return rpc('status',{codes})},
@@ -117,6 +152,9 @@ const clubDB = (() => {
         status='online'
         clearTimeout(timer)
         if(row.expires) timer=setTimeout(()=>{forget(token);location.reload()}, Math.max(0,Date.parse(row.expires)-Date.now()))
+        // Backfill older records using the existing revision-checked admin save.
+        try { await this.syncContacts(row.data) }
+        catch { alert('Не удалось обновить контакты каталога. Обновите страницу и войдите снова.') }
         return row.data
       } catch (err) {
         if (['401','403'].includes(err.message)) { forget(token); key='' }
@@ -134,8 +172,12 @@ const clubDB = (() => {
       if (!key || pending) throw Error('busy')
       pending = true
       try {
-        const {contacts,accounts,schedule}=data; const row = await rpc('admin', {access_key:key, expected:revision, payload:{contacts,accounts,schedule}})
+        const {contacts,accounts}=data
+        const schedule = publicSchedule(data)
+        const row = await rpc('admin', {access_key:key, expected:revision, payload:{contacts,accounts,schedule}})
         revision = row.revision
+        data.schedule = schedule
+        if (initial) initial = {...initial, schedule}
       } catch (err) {
         if (['401','403'].includes(err.message)) { forget(key); location.reload(); throw err }
         alert(err.message === '409' ? 'Данные изменились в другой вкладке. Обновите страницу.' :

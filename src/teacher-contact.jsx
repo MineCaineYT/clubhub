@@ -20,7 +20,9 @@ function TeacherContact({club,t}){
  },[club.id,attempt])
  if(contact===null)return t("Загрузка…","Жүктөлүүдө…")
  if(contact.error)return <span className="teacher-numbers" role="status">
-  <span>{t("Не удалось загрузить","Жүктөлгөн жок")} ({contact.error})</span>
+  <span>{contact.error==="PGRST202"
+   ?t("Пока не опубликованы","Азырынча жарыялана элек")
+   :t("Не удалось загрузить","Жүктөлгөн жок")+" ("+contact.error+")"}</span>
   <button type="button" className="link-button" onClick={()=>retry(n=>n+1)}>{t("Повторить","Кайталоо")}</button>
  </span>
  const valid=value=>/^\+[1-9]\d{6,14}$/.test(value)
