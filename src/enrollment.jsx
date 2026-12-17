@@ -5,23 +5,12 @@ function myCodes(){
 function rememberCode(code){
  try{localStorage.setItem(receiptSlot,JSON.stringify([code,...myCodes().filter(s=>s!==code)].slice(0,50)))}catch{}
 }
-function Receipt({code,t}){
- const [copied,setCopied]=Wo.useState(false)
- return <div className="ch-receipt">
- <label>{t("Личный код заявки","Өтүнмөнүн жеке коду")}
- <input aria-label={t("Код заявки","Өтүнмө коду")} readOnly value={code} onFocus={e=>e.target.select()}/></label>
- <button type="button" className="secondary" onClick={async e=>{
- const input=e.currentTarget.previousElementSibling.querySelector("input")
- try{await navigator.clipboard.writeText(code);setCopied(true)}catch{input.select()}
- }}>{copied?t("Скопировано","Көчүрүлдү"):t("Скопировать","Көчүрүү")}</button></div>
-}
 function ApplyForm({club,t}){
- const [open,show]=Wo.useState(false),[busy,setBusy]=Wo.useState(false),[error,setError]=Wo.useState(""),[code,setCode]=Wo.useState("")
+ const [open,show]=Wo.useState(false),[busy,setBusy]=Wo.useState(false),[error,setError]=Wo.useState(""),[sent,setSent]=Wo.useState(false)
  const ticket=Wo.useRef(null)
- if(code)return <div className="ch-box" role="status">
+ if(sent)return <div className="ch-box" role="status">
  <h3>{t("Заявка отправлена","Өтүнмө жөнөтүлдү")}</h3>
- <p>{t("Решение появится в разделе «Мои заявки». Сохрани код, чтобы проверить статус с другого устройства.","Чечим «Өтүнмөлөрүм» бөлүмүндө чыгат. Башка түзмөктөн текшерүү үчүн кодду сакта.")}</p>
- <Receipt code={code} t={t}/></div>
+ <p>{t("Статус появится в разделе «Мои заявки» на этом устройстве.","Өтүнмөнүн абалы ушул түзмөктөгү «Өтүнмөлөрүм» бөлүмүндө чыгат.")}</p></div>
  if(!club.free||!clubDB.online)return null
  if(!open)return <button type="button" className="primary" onClick={()=>show(true)}>{t("Записаться","Катталуу")}</button>
  const messages={
@@ -40,7 +29,7 @@ function ApplyForm({club,t}){
  try{
  const result=await clubDB.apply({...data,target:club.id,code:id})
  if(!result.ok){setError(messages[result.error]||messages.invalid);return}
- rememberCode(id);setCode(id)
+ rememberCode(id);setSent(true)
  }catch{setError(t("Не удалось подтвердить отправку. Нажми ещё раз.","Жөнөтүү ырасталган жок. Кайра аракет кыл."))}
  finally{setBusy(false)}
  }}>
@@ -54,41 +43,35 @@ function ApplyForm({club,t}){
  </form>
 }
 function MyApplications({ui:{t,lang,state}}){
- const [rows,setRows]=Wo.useState([]),[notice,setNotice]=Wo.useState(""),[busy,setBusy]=Wo.useState(false)
- const [codes,setCodes]=Wo.useState(myCodes)
- const failed=t("Не удалось проверить статус. Попробуй позже.","Абалды текшерүү мүмкүн болгон жок.")
+ const [codes]=Wo.useState(myCodes)
+ const [rows,setRows]=Wo.useState(codes.length?null:[])
+ const [failed,setFailed]=Wo.useState(false)
  Wo.useEffect(()=>{
+ if(!codes.length)return
  let active=true
  async function refresh(){
- if(document.hidden||!codes.length)return
- try{const result=await clubDB.statuses(codes);if(active)setRows(result)}
- catch{if(active)setNotice(failed)}
+ if(document.hidden)return
+ try{
+ const result=await clubDB.statuses(codes)
+ if(active){setRows(result);setFailed(false)}
+ }catch{if(active)setFailed(true)}
  }
- refresh();const timer=setInterval(refresh,12000)
+ refresh()
+ const timer=setInterval(refresh,12000)
  return()=>{active=false;clearInterval(timer)}
- },[codes,lang])
+ },[codes])
  const labels={pending:t("На рассмотрении","Каралууда"),approved:t("Одобрено · место за тобой","Жактырылды · орун берилди"),rejected:t("Отклонено","Четке кагылды")}
  return <section className="workspace">
  <div className="page-heading"><h1>{t("Мои заявки","Өтүнмөлөрүм")}</h1></div>
- <div className="ch-list">{rows.map(item=>{
- const club=state.clubs.find(x=>x.id===item.club)
+ {failed&&<p role="alert" className="warning">{t("Не удалось проверить статус. Попробуй позже.","Абалды текшерүү мүмкүн болгон жок.")}</p>}
+ {!failed&&!rows&&<p role="status">{t("Загрузка…","Жүктөлүүдө…")}</p>}
+ {rows?.length===0&&<p className="panel ch-box">{t("На этом устройстве пока нет заявок. Выбери кружок в каталоге и нажми «Записаться».","Бул түзмөктө азырынча өтүнмө жок. Каталогдон ийримди тандап, «Катталуу» баскычын бас.")}</p>}
+ <div className="ch-list">{rows?.map(item=>{
+ const club=state.clubs.find(x=>x.id===item.club)||state.allCourses.find(x=>x.id===item.club)
  return <article key={item.receipt} className="panel ch-box">
  <strong className={'ch-'+item.status}>{labels[item.status]}</strong>
- <h3>{club?.title[lang]}</h3><p>{gl(club?.days,lang)} · {club?.start}–{club?.end} · {club?.room[lang]}</p>
- <details><summary>{t("Код заявки","Өтүнмө коду")}</summary><Receipt t={t} code={item.receipt}/></details>
+ <h3>{club?.title[lang]}</h3>
+ {club?.archived?<p>{t("Кружок в архиве","Ийрим архивде")}</p>:club&&<p>{gl(club.days,lang)} · {club.start}–{club.end} · {club.room[lang]}</p>}
  </article>})}</div>
- <form className="panel narrow ch-form" onSubmit={async e=>{
- e.preventDefault();const form=e.currentTarget,id=form.elements.code.value.trim().toLowerCase()
- setNotice("");setBusy(true)
- try{
- if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)||!(await clubDB.statuses([id])).length){setNotice(t("Заявка не найдена. Проверь код.","Өтүнмө табылган жок. Кодду текшер."));return}
- rememberCode(id);setCodes([id,...codes.filter(x=>x!==id)].slice(0,50));form.reset()
- }catch{setNotice(failed)}finally{setBusy(false)}
- }}>
- <h3>{t("Проверить по коду","Код менен текшерүү")}</h3>
- <p>{t("Здесь появляются заявки с этого устройства. Для заявки с другого устройства введи личный код.","Бул түзмөктөн берилген өтүнмөлөр ушул жерде. Башка түзмөктөн берилсе, жеке кодду киргиз.")}</p>
- <label>{t("Код заявки","Өтүнмө коду")}<input name="code" autoComplete="off" required maxLength={40}/></label>
- {notice&&<p role="alert" className="warning">{notice}</p>}
- <button className="primary" disabled={busy}>{t("Проверить статус","Абалды текшерүү")}</button>
- </form></section>
+ </section>
 }
