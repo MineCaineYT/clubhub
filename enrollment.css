@@ -5,3 +5,14 @@
 .ch-approved{color:#159660}.ch-rejected{color:#d74a56}.ch-pending{color:#9370e8}
 .ch-box :is(p,h3),.ch-form :is(p,h3){margin:0}
 .ch-form .primary{justify-content:center}
+.recent-apps .ch-form{max-width:560px;margin-top:0}
+.recent-apps ol{list-style:none;padding:0;margin:0}
+.recent-apps li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:anywhere}
+.recent-apps li div div,.recent-apps [role=status]{color:var(--muted);font-size:14px;margin-top:4px}
+.recent-apps li span{font-weight:600;font-size:14px;border-radius:12px;padding:5px 10px;background:color-mix(in srgb,currentColor 10%,transparent)}
+@media(max-width:560px){.recent-apps li{align-items:flex-start;flex-direction:column;gap:8px}}
+.recent-apps .ch-approved{color:var(--accent)}
+.recent-apps .ch-rejected{color:#a22a39}
+.recent-apps .ch-pending{color:#6046a4}
+[data-theme=dark] .recent-apps .ch-rejected{color:#ffacb4}
+[data-theme=dark] .recent-apps .ch-pending{color:#c9baff}

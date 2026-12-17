@@ -115,6 +115,7 @@ const clubDB = (() => {
     },
     roster(target) {return rpc('roster',{target})},
     apply(params) { return rpc('submit',{...params,publish:true}) },
+    recentApplications() { return rpc('recent_applications') },
     statuses(codes) {return rpc('status',{codes})},
     async adminUpdates() {
       if(!key || pending)return null

@@ -10,13 +10,13 @@ function ApplyForm({club,t}){
  const ticket=Wo.useRef(null)
  if(sent)return <div className="ch-box" role="status">
  <h3>{t("Заявка отправлена","Өтүнмө жөнөтүлдү")}</h3>
- <p>{t("Статус появится в разделе «Мои заявки» на этом устройстве.","Өтүнмөнүн абалы ушул түзмөктөгү «Өтүнмөлөрүм» бөлүмүндө чыгат.")}</p></div>
+ <p>{t("Статус появится в разделе «Заявки».","Өтүнмөнүн абалы «Өтүнмөлөр» бөлүмүндө чыгат.")}</p></div>
  if(!club.free||!clubDB.online)return null
  if(!open)return <button type="button" className="primary" onClick={()=>show(true)}>{t("Записаться","Катталуу")}</button>
  const messages={
  invalid:t("Проверь имя, фамилию и класс. Пример класса — 7А.","Атыңды, фамилияңды жана классыңды текшер. Мисалы, 7А."),
  full:t("Свободные места закончились.","Бош орун жок."),
- duplicate:t("Заявка уже подана. Проверь раздел «Мои заявки» или обратись к администратору.","Өтүнмө берилген. «Өтүнмөлөрүм» бөлүмүн текшер же администраторго кайрыл."),
+ duplicate:t("Заявка уже подана. Проверь раздел «Заявки» или обратись к администратору.","Өтүнмө берилген. «Өтүнмөлөр» бөлүмүн текшер же администраторго кайрыл."),
  limit:t("Слишком много заявок. Попробуй позже.","Кийинчерээк кайтала.")
  }
  return <form className="ch-form" onSubmit={async e=>{
@@ -38,40 +38,62 @@ function ApplyForm({club,t}){
  <label>{t("Фамилия","Фамилиясы")}<input name="family_name" required maxLength={50} autoComplete="family-name"/></label>
  <label>{t("Класс","Класс")}<input name="school_class" required placeholder="7А" maxLength={5}/></label>
 
+ <p className="helper">{t("Имя, фамилия, кружок и статус будут видны всем в списке последних 50 заявок.","Аты-жөнү, ийрим жана өтүнмөнүн абалы акыркы 50 өтүнмөнүн тизмесинде баарына көрүнөт.")}</p>
  {error&&<p className="warning" role="alert">{error}</p>}
  <button className="primary" disabled={busy}>{busy?t("Отправляем…","Жөнөтүлүүдө…"):t("Отправить заявку","Өтүнмө жөнөтүү")}</button>
  </form>
 }
-function MyApplications({ui:{t,lang,state}}){
- const [codes]=Wo.useState(myCodes)
- const [rows,setRows]=Wo.useState(codes.length?null:[])
- const [failed,setFailed]=Wo.useState(false)
+function RecentApplications({ui:{t,lang,state}}){
+ const [rows,setRows]=Wo.useState(null)
+ const [query,setQuery]=Wo.useState("")
+ const [mode,setMode]=Wo.useState("loading")
  Wo.useEffect(()=>{
- if(!codes.length)return
- let active=true
- async function refresh(){
- if(document.hidden)return
- try{
- const result=await clubDB.statuses(codes)
- if(active){setRows(result);setFailed(false)}
- }catch{if(active)setFailed(true)}
- }
- refresh()
- const timer=setInterval(refresh,12000)
- return()=>{active=false;clearInterval(timer)}
- },[codes])
- const labels={pending:t("На рассмотрении","Каралууда"),approved:t("Одобрено · место за тобой","Жактырылды · орун берилди"),rejected:t("Отклонено","Четке кагылды")}
+  let active=true,busy=false
+  async function refresh(){
+   if(document.hidden||busy)return
+   busy=true
+   try{
+    const result=await clubDB.recentApplications()
+    if(active){setRows(result.slice(0,50));setMode("public")}
+   }catch{
+    if(!active)return
+    try{
+     const codes=myCodes()
+     const local=codes.length?await clubDB.statuses(codes):[]
+     if(active){setRows(local);setMode("local")}
+    }catch{if(active)setMode("error")}
+   }finally{busy=false}
+  }
+  refresh()
+  const timer=setInterval(refresh,15000)
+  document.addEventListener("visibilitychange",refresh)
+  return()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh)}
+ },[])
+ const labels={pending:t("На рассмотрении","Каралууда"),approved:t("Одобрено","Жактырылды"),rejected:t("Отклонено","Четке кагылды")}
+ const normalize=value=>value.normalize("NFC").toLowerCase().replace(/ё/g,"е")
+ const terms=normalize(mode==="local"?"":query).split(/\s+/).filter(Boolean)
+ const items=(rows||[]).map(item=>{
+  const club=state.clubs.find(c=>c.id===item.club)||state.allCourses.find(c=>c.id===item.club)
+  const title=club?.title[lang]||club?.title.ru||t("Кружок в архиве","Ийрим архивде")
+  const name=[item.surname,item.name].filter(Boolean).join(" ")
+  return {name,title,status:item.status,search:normalize(name+" "+title)}
+ }).filter(item=>terms.every(term=>item.search.includes(term)))
  return <section className="workspace">
- <div className="page-heading"><h1>{t("Мои заявки","Өтүнмөлөрүм")}</h1></div>
- {failed&&<p role="alert" className="warning">{t("Не удалось проверить статус. Попробуй позже.","Абалды текшерүү мүмкүн болгон жок.")}</p>}
- {!failed&&!rows&&<p role="status">{t("Загрузка…","Жүктөлүүдө…")}</p>}
- {rows?.length===0&&<p className="panel ch-box">{t("На этом устройстве пока нет заявок. Выбери кружок в каталоге и нажми «Записаться».","Бул түзмөктө азырынча өтүнмө жок. Каталогдон ийримди тандап, «Катталуу» баскычын бас.")}</p>}
- <div className="ch-list">{rows?.map(item=>{
- const club=state.clubs.find(x=>x.id===item.club)||state.allCourses.find(x=>x.id===item.club)
- return <article key={item.receipt} className="panel ch-box">
- <strong className={'ch-'+item.status}>{labels[item.status]}</strong>
- <h3>{club?.title[lang]}</h3>
- {club?.archived?<p>{t("Кружок в архиве","Ийрим архивде")}</p>:club&&<p>{gl(club.days,lang)} · {club.start}–{club.end} · {club.room[lang]}</p>}
- </article>})}</div>
+  <div className="page-heading"><h1>{t("Заявки","Өтүнмөлөр")}</h1></div>
+  {mode==="loading"&&<p role="status">{t("Загрузка…","Жүктөлүүдө…")}</p>}
+  {mode==="error"&&<p role="alert">{t("Не удалось обновить заявки. Попробуем снова через несколько секунд.","Өтүнмөлөрдү жаңыртуу мүмкүн болгон жок. Бир аздан кийин кайра аракет кылабыз.")}</p>}
+  {mode==="local"&&<p role="status">{t("Общий список пока недоступен. Здесь видны только заявки с этого устройства.","Жалпы тизме азырынча жеткиликсиз. Бул түзмөктөн берилген өтүнмөлөр гана көрсөтүлөт.")}</p>}
+  {rows&&<div className="panel recent-apps">
+   {mode==="public"&&<div className="ch-form">
+    <label>{t("Последние 50 заявок","Акыркы 50 өтүнмө")}
+     <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("Имя, фамилия или кружок","Аты, фамилиясы же ийрим")} autoComplete="off"/>
+    </label>
+   </div>}
+   <div role="status">{!rows.length?t("Заявок пока нет.","Азырынча өтүнмө жок."):!items.length?t("Ничего не найдено. Проверь написание.","Эч нерсе табылган жок. Жазылышын текшер."):terms.length?t("Найдено","Табылды")+" · "+items.length:null}</div>
+   <ol>{items.map(({name,title,status},i)=><li key={i}>
+    <div><strong>{name||title}</strong>{name&&<div>{title}</div>}</div>
+    <span className={"ch-"+status}>{labels[status]}</span>
+   </li>)}</ol>
+  </div>}
  </section>
 }
