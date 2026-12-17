@@ -125,3 +125,13 @@
 .group-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--edge)}
 .group-preview:first-of-type{border-top:1px solid var(--edge)}
 .group-preview span:last-child strong{color:var(--text);font-variant-numeric:tabular-nums}
+.cm-terms{display:grid;gap:14px;border-block:1px solid var(--edge);padding:18px 0;min-width:0}
+.cm-terms .cm-payment{display:flex;width:fit-content;max-width:100%;padding:4px;gap:4px;border-radius:14px;background:var(--soft)}
+.cm-payment button{padding:10px 18px;border:1px solid transparent;border-radius:11px;color:var(--text);font:inherit;font-size:14px;font-weight:650;background:transparent}
+.cm-payment button[aria-pressed=true]{color:var(--onprimary);background:var(--primary)}
+.cm-payment button[aria-pressed=false]:hover{border-color:var(--control)}
+.cm-terms .cm-pair :is(input,select){height:46px;box-sizing:border-box;margin:0}
+.cm-terms .cm-pair select{appearance:none;padding-right:36px}
+.cm-terms .helper{font-size:13px;color:var(--muted)}
+.school-note{white-space:pre-line;overflow-wrap:anywhere}
+.cm-terms summary{font-size:14px}

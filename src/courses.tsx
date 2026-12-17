@@ -20,6 +20,43 @@ async function compress(file){
   throw Error()
  }finally{img.close()}
 }
+function SubjectTerms({course,t}){
+ const initial=school.terms(course)
+ const [paid,setPaid]=useState(initial.amount>0)
+ const [note,setNote]=useState(initial.note.ru)
+ const [translation,translate]=useState(null)
+ const [amount,setAmount]=useState(initial.amount||'')
+ const [period,setPeriod]=useState(initial.period)
+ return <section className="cm-terms">
+  <fieldset>
+   <legend>{t('Стоимость занятий','Сабактын баасы')}</legend>
+   <div className="cm-payment">
+    {[false,true].map(value=><button key={String(value)} type="button" aria-pressed={paid===value}
+     onClick={()=>setPaid(value)}>{value?t('Платно','Акы төлөнөт'):t('Бесплатно','Акысыз')}</button>)}
+   </div>
+  </fieldset>
+  {paid&&<div className="cm-pair">
+   <label>{t('Сумма в сомах','Сумма, сом')}<input type="number" name="amount" min={1} max={999999999} step={1}
+    required inputMode="numeric" placeholder="1 000" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+   <label>{t('Период оплаты','Төлөм мөөнөтү')}<select name="period" value={period} onChange={e=>setPeriod(e.target.value)}>
+    {Object.entries(school.periods).map(([id,[ru,ky]])=><option key={id} value={id}>{t(ru,ky)}</option>)}
+   </select></label>
+  </div>}
+  <label>{t('Примечание для всех групп','Бардык топтор үчүн эскертүү')}
+   <textarea name="note" maxLength={1600} rows={3} value={note} onChange={e=>setNote(e.target.value)}/>
+  </label>
+  <p className="helper">{t('Оставьте поле пустым, чтобы скрыть примечание.','Эскертүүнү жашыруу үчүн талааны бош калтырыңыз.')}</p>
+  {note.trim() && note!==initial.note.ru && initial.note.ky && translation===null &&
+    <p className="helper">{t('Обновите перевод ниже. Без нового перевода в кыргызской версии появится русский текст.','Котормону төмөндө жаңыртыңыз. Жаңы котормосу жок болсо орусча текст көрсөтүлөт.')}</p>}
+  {note.trim()&&<details>
+   <summary>{t('Примечание на кыргызском языке','Кыргызча эскертүү')}</summary>
+   <label>Эскертүү<textarea name="noteKy" rows={3} maxLength={1600} placeholder={note}
+    value={translation??(note===initial.note.ru?initial.note.ky:'')}
+    onChange={e=>translate(e.target.value)}/></label>
+   <p className="helper">{t('Без перевода будет показан русский текст.','Котормосу жок болсо орусча текст көрсөтүлөт.')}</p>
+  </details>}
+ </section>
+}
 export default function Courses({ui}){
  const {state,t,lang}=ui
  const [draft,edit]=useState(null),[archive,filter]=useState(false),[busy,lock]=useState(false)
@@ -47,6 +84,7 @@ export default function Courses({ui}){
   requestAnimationFrame(()=>top.current?.scrollIntoView({block:'start'}))
  }
  const messages={
+  invalid_terms:t('Проверьте сумму и период оплаты.','Сумманы жана төлөм мөөнөтүн текшериңиз.'),
   group_duplicate:t("Для этих классов такая группа уже есть, в том числе в архиве. Укажите другой номер.","Бул класстар үчүн мындай топ бар. Башка номерди көрсөтүңүз."),
   grade_in_use:t("У исключаемого класса есть заявки или зачисленные ученики. Сначала проверьте списки.","Бул класста өтүнмөлөр же катталган окуучулар бар. Адегенде тизмени текшериңиз."),
   invalid_grades:t("Дополнительные уроки доступны для 7–9 классов.","Кошумча сабактар 7–9-класстар үчүн."),
@@ -86,7 +124,8 @@ export default function Courses({ui}){
   const form=new FormData(event.currentTarget)
   const get=k=>String(form.get(k)||'').trim()
   const localized=k=>({ru:get(k),ky:get(k+'Ky')||get(k)})
-  const details=common?{title:localized('title'),description:localized('description'),category:get('category')}:
+  const details=common?{terms:{amount:Number(get('amount')),period:get('period')||'quarter',
+   note:{ru:get('note'),ky:get('note')?get('noteKy'):''}},title:localized('title'),description:localized('description'),category:get('category')}:
    {title:draft.title,description:draft.description,category:draft.category}
   if(!details.title.ru||!details.description.ru){fail(t('Заполните название и описание.','Аталышын жана сүрөттөмөнү толтуруңуз.'));return}
   if(shared){run('subject',draft,details);return}
@@ -115,7 +154,7 @@ export default function Courses({ui}){
  return <article className="panel cm-family" key={key}>
  <button type="button" className="cm-family-head" aria-expanded={shown} onClick={()=>expand(shown?'':key)}>
   <Cover course={first} alt=""/>
-  <span><strong>{name}</strong><small>{t('Групп','Топтор')} · {list.length}　{t('Свободно','Бош орун')} · {free} / {total}</small></span>
+  <span><strong>{name}</strong><small>{t('Групп','Топтор')} · {list.length}　{t('Свободно','Бош орун')} · {free} / {total} · {school.price(first,lang)}</small></span>
   <span className="cm-expand" aria-hidden="true">{shown?'−':'+'}</span>
  </button>
  {shown&&<div className="cm-group-body">
@@ -156,6 +195,7 @@ export default function Courses({ui}){
  <label>Аталышы<input name="titleKy" maxLength={100} defaultValue={draft.title.ky===draft.title.ru?'':draft.title.ky}/></label>
  <label>Сүрөттөмө<textarea name="descriptionKy" rows={4} maxLength={1600} defaultValue={draft.description.ky===draft.description.ru?'':draft.description.ky}/></label>
  </details>
+ <SubjectTerms course={draft} t={t}/>
  </>}
  {!shared&&<>
  {creating&&<h3>{t('Первая группа','Биринчи топ')}</h3>}

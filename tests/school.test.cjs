@@ -68,3 +68,16 @@ test('seat previews are read-only until enrollment starts',()=>{
   const buttons=picker.schedules(true,false,()=>{}).children.slice(-2)
   assert.ok(buttons.every(row=>row.tag==='button' && typeof row.props.onClick==='function'))
 })
+
+test('subject terms replace defaults, including free Arabic and an empty note',()=>{
+  const c={id:'school-arab-1',terms:{amount:0,period:'quarter',note:{ru:'',ky:''}}}
+  const h=(tag,attrs,...children)=>children
+  assert.equal(school.price(c,'ru'),'Бесплатно')
+  assert.equal(school.notice(h,ru=>ru,c),null)
+  c.terms={amount:1500,period:'month',note:{ru:'Общие условия',ky:''}}
+  assert.equal(school.price(c,'ru'),'1 500 сом за месяц')
+  assert.equal(school.price(c,'ky'),'Айына 1 500 сом')
+  assert.equal(school.notice(h,(ru,ky)=>ky,c)[1],'Общие условия')
+  c.terms.note.ky='Жалпы шарттар'
+  assert.equal(school.notice(h,(ru,ky)=>ky,c)[1],'Жалпы шарттар')
+})

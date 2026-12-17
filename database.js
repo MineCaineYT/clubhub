@@ -162,7 +162,7 @@ const clubDB = (() => {
       if(!key||pending)throw Error('network')
       pending=true
       try {
-        const result=await rpc('course',{operation,course_id,fields,image_data,expected:revision,access_key:key})
+        const result=await rpc(fields?.terms?'subject':'course',{operation,course_id,fields,image_data,expected:revision,access_key:key})
         if(result.error)throw Error(result.error)
         revision=result.revision
         return result

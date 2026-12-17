@@ -15,10 +15,26 @@ const school = (() => {
     const key = subject(course)
     return key && './media/school/' + key + '.webp'
   }
+  const periods = {
+    quarter:['За четверть','Чейрекке'],
+    month:['За месяц','Айына'],
+    lesson:['За занятие','Бир сабакка'],
+    year:['За год','Жылына'],
+    course:['За весь курс','Бүт курс үчүн']
+  }
+  function terms(course) {
+    return course.terms ?? {
+      amount:subject(course)==='arab'?1000:0, period:'quarter',
+      note:{ru:'За каждый пропуск без уважительной причины — штраф 200 сом.',
+        ky:'Себепсиз калтырылган ар бир сабак үчүн 200 сом айып пул салынат.'}
+    }
+  }
   function price(course, lang) {
-    return subject(course) === 'arab'
-      ? (lang === 'ru' ? '1 000 сом за четверть' : 'Чейрекке 1 000 сом')
-      : (lang === 'ru' ? 'Бесплатно' : 'Акысыз')
+    const {amount,period}=terms(course)
+    if(!amount)return lang==='ru'?'Бесплатно':'Акысыз'
+    const sum=String(amount).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' сом'
+    const [ru,ky]=periods[period]
+    return lang==='ru'?sum+' '+ru.toLowerCase():ky+' '+sum
   }
   function samplePhone(course, t) {
     const key = subject(course)
@@ -102,11 +118,12 @@ const school = (() => {
         if (graded && number!==parseInt(value,10) && number) choose('')
       }}
   }
-  function notice(h, t) {
+  function notice(h, t, course) {
+    const {note}=terms(course)
+    const text=t(note.ru,note.ky||note.ru)
+    if(!text)return null
     return h('div', {className:'school-note'},
-      h('strong', null, t('Примечание. ', 'Эскертүү. ')),
-      t('За каждый пропуск без уважительной причины — штраф 200 сом.',
-        'Себепсиз калтырылган ар бир сабак үчүн 200 сом айып пул салынат.'))
+      h('strong', null, t('Примечание. ', 'Эскертүү. ')),text)
   }
-  return {family, title, image, price, catalog, heading, summary, members, groupNumber, useGroups, notice, samplePhone}
+  return {family, title, image, terms, periods, price, catalog, heading, summary, members, groupNumber, useGroups, notice, samplePhone}
 })()
