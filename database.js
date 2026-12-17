@@ -77,6 +77,11 @@ const clubDB = (() => {
   window.addEventListener('pageshow',e=>{ if (e.persisted && key) location.reload() })
   return {
     enabled: true,
+    schoolHours({days,start,end}) {
+      return Number.isInteger(days) && days>=1 && days<=15 &&
+        [start,end].every(time=>/^(1[5-7]:[0-5][0-9]|18:00)$/.test(time)) &&
+        start>=((days&1)?'16:10':'15:20') && start<end
+    },
     get online() { return status === 'online' },
     async start() {
       try {
