@@ -17,7 +17,22 @@ const clubDB = (() => {
       }
       throw error
     }
-    return res.json()
+    const result = await res.json()
+    // Legacy records can still appear until the database migration is applied.
+    if (name === 'roster') result.forEach(normalizeGrade)
+    if (name === 'admin' && result?.data) {
+      result.data.students?.forEach(normalizeGrade)
+      result.data.queue?.forEach(normalizeGrade)
+    }
+    return result
+  }
+
+  function normalizeGrade(row) {
+    const alphabet = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШ'
+    const match = /^(10|11|[7-9])([А-ЯЁ])$/.exec(row.grade?.toUpperCase().replace(/ /g,''))
+    if (!match) return
+    const index = alphabet.indexOf(match[2])
+    if (index >= 0) row.grade = match[1] + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[index]
   }
 
   // The catalog exposes schedule, but never the admin's contacts array.
@@ -144,7 +159,7 @@ const clubDB = (() => {
     reviewConflict(request,club,ui) {
       if (request.kind!=='join') return null
       const key=pupilKey(request)
-      const approved=ui.students.find(s=>pupilKey(s)===key)?.clubs || []
+      const approved=ui.students.filter(s=>pupilKey(s)===key).flatMap(s=>s.clubs)
       const pending=ui.state.queue.filter(q=>q.kind==='join' && q.id!==request.id && pupilKey(q)===key).map(q=>q.club)
       const others=ui.state.clubs.filter(c=>overlaps(club,c))
       const booked=others.find(c=>approved.includes(c.id))

@@ -61,6 +61,7 @@ async function run() {
     await p.locator('.school-day button').first().click()
     await p.getByRole('button',{name:'Записаться',exact:true}).click()
     await p.waitForSelector('[name=given_name]')
+    assert.equal(await p.locator('[name=school_class]').getAttribute('placeholder'), '7A, 9B, 11C')
     await p.keyboard.press('Escape')
     await p.locator('.timetable > button').click()
     await p.waitForSelector('.group-rolls')
