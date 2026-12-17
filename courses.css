@@ -40,7 +40,20 @@
 [data-theme=dark] .group-rolls li .secondary{color:#ffacb4}
 @media(max-width:490px){.group-rolls li{align-items:flex-start;flex-direction:column}}
 
-.admin-workspace > details.panel.narrow{margin-top:18px}
+.admin-workspace > details.panel.narrow{margin:18px auto 0}
+@media(min-width:768px){
+  .admin-workspace:has(.cm-form) > details.panel.narrow,
+  .cm-head:has(+ .cm-form){
+    width:100%;
+    max-width:820px;
+    margin-inline:auto;
+  }
+  .cm-head:has(+ .cm-form){
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+  }
+  .cm-head:has(+ .cm-form) > button{justify-self:start}
+}
 
 /* Keep action groups comfortably separated even when a row wraps. */
 .admin-workspace :is(.admin-tabs,.button-row,.chips,.cm-actions,.days){gap:10px}
