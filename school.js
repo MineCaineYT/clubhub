@@ -119,6 +119,17 @@ const school = (() => {
     if(phone===whatsapp)return t('Тел. и WhatsApp','Тел. жана WhatsApp')+' · '+phone
     return [phone,whatsapp&&'WhatsApp · '+whatsapp].filter(Boolean).join(' · ')
   }
+  function gradeHint(groups,lang) {
+    const grades=[...new Set(groups.flatMap(c=>c.grades??[7,8,9,10,11]))].sort((a,b)=>a-b)
+    if(!grades.length)return null
+    const first=grades[0],last=grades[grades.length-1]
+    const range=grades.length>1 && last-first+1===grades.length ? first+'–'+last : grades.join(', ')
+    const label=grades.length===1
+      ? (lang==='ky'?first+'-класс (A–Z)':first+'-й класс (буква A–Z)')
+      : 'Класс ('+range+(lang==='ky'?', A–Z)':', буква A–Z)')
+    const sample=grades.length>3?[first,grades[Math.floor(grades.length/2)],last]:grades
+    return {label,range,example:first+'A',placeholder:sample.map((n,i)=>n+'ABC'[i]).join(', ')}
+  }
   function useGroups(React, initial, {state,lang,t}, days) {
     const [grade,setGrade] = React.useState('')
     const [choice,choose] = React.useState('')
@@ -130,7 +141,7 @@ const school = (() => {
       !!c.teacherConfigured!==!!initial.teacherConfigured)
     const mixed = all.some(c=>title(c,lang)!==title(initial,lang))
     const graded = all.some(c=>c.grades?.length)
-    const extra = ['english','chemistry','kyrgyz'].includes(subject(initial))
+    const hint = gradeHint(all,lang)
     const number = Number(grade.trim().match(/^(1[01]|[789])(?:\s*[a-z])?$/i)?.[1])
     const matching = !graded || !number ? all : all.filter(c=>!c.grades || c.grades.includes(number))
     const available = matching.filter(c=>c.free>0)
@@ -143,10 +154,10 @@ const school = (() => {
     function schedules(editing, busy, clear) {
       if (all.length===1 && !graded && !manual) return null
       if (!matching.length)
-        return h('p',{role:'status',className:'warning'},t('Для этого класса групп нет.','Бул класс үчүн топтор жок.')+(extra?t(' Дополнительные уроки доступны только для 7–9 классов.',' Кошумча сабактар 7–9-класстар үчүн гана.'):''))
+        return h('p',{role:'status',className:'warning'},t('Для этого класса групп нет.','Бул класс үчүн топтор жок.')+t(' Доступные классы — ',' Жеткиликтүү класстар — ')+hint.range+'.')
       return h('fieldset',{className:'group-list',disabled:busy},
         h('legend',null,editing && manual && available.length>0 ? t('Выбери группу','Топту танда') : t('Расписание и места','Жадыбал жана орундар')),
-        graded && !number && h('small',null,(extra?t('Дополнительные уроки для 7–9 классов. ','Кошумча сабактар 7–9-класстар үчүн. '):'')+t('При записи покажем группы твоего класса.','Катталууда классыңа ылайыктуу топтор көрсөтүлөт.')),
+        graded && !number && h('small',null,t('При записи покажем группы твоего класса.','Катталууда классыңа ылайыктуу топтор көрсөтүлөт.')),
         ...matching.map(c=>{
           const open = c.free>0
           const active = editing && selected?.id===c.id
@@ -161,7 +172,7 @@ const school = (() => {
               h('strong',null,Math.max(0,c.free)+' / '+c.capacity)))
         }))
     }
-    return {course,grade,perGroup,separateRooms,graded:extra,ready,schedules,selected,multiple:all.length>1 || graded || manual,
+    return {course,grade,perGroup,separateRooms,hint,ready,schedules,selected,multiple:all.length>1 || graded || manual,
       any:all.some(c=>c.free>0),setGrade(value) {
         setGrade(value)
         if (graded && number!==parseInt(value,10) && number) choose('')
@@ -174,5 +185,5 @@ const school = (() => {
     return h('div', {className:'school-note'},
       h('strong', null, t('Примечание. ', 'Эскертүү. ')),text)
   }
-  return {roomKey, sameRoom, roomConflict, family, title, image, terms, periods, price, catalog, heading, summary, members, groupNumber, useGroups, notice, samplePhone}
+  return {gradeHint, roomKey, sameRoom, roomConflict, family, title, image, terms, periods, price, catalog, heading, summary, members, groupNumber, useGroups, notice, samplePhone}
 })()

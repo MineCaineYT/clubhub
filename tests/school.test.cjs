@@ -125,3 +125,18 @@ test('shared room respects overrides, archive and adjacent lessons',()=>{
   assert.ok(school.roomConflict([b],'create',{...a,id:null},shared))
   assert.ok(school.roomConflict([a,b],'update',a,shared))
 })
+
+test('enrollment grade label and examples follow active groups only',()=>{
+  const python={title:{ru:'Python',ky:'Python'},id:'python',subjectKey:'coding',grades:[7],free:25}
+  const clubs=[python,{...python,id:'old',grades:[11],archived:true}]
+  const hint=lang=>school.useGroups({useState:()=>['']},python,{state:{clubs},lang}).hint
+  assert.equal(hint('ru').label,'7-й класс (буква A–Z)')
+  assert.equal(hint('ky').label,'7-класс (A–Z)')
+  assert.equal(hint('ru').placeholder,'7A')
+  clubs.push({...python,id:'next',grades:[9,7]})
+  assert.equal(hint('ru').range,'7, 9')
+  assert.equal(hint('ru').placeholder,'7A, 9B')
+  python.grades=[8]
+  assert.equal(hint('ru').range,'7–9')
+  assert.equal(school.gradeHint([{}],'ru').range,'7–11')
+})

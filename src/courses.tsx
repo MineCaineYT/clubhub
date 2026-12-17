@@ -130,6 +130,9 @@ export default function Courses({ui}){
  const shared=draft?.shared
  const creating=draft&&!draft.id&&!draft.parentId
  const common=shared||creating
+ const hint=draft&&!shared&&school.gradeHint([
+   ...(!creating&&!draft.archived?school.members(draft,state.clubs).filter(c=>c.id!==draft.id):[]),draft
+ ],lang)
  const classroom=draft&&<Classroom draft={draft} common={common} lang={lang} t={t}/>
  const instructor=draft&&<Instructor draft={draft} common={common} contacts={ui.contacts||[]} t={t}/>
  const Cover=globalThis.ClubCover
@@ -289,7 +292,9 @@ export default function Courses({ui}){
  </div>
  <fieldset><legend>{t('Для каких классов','Кайсы класстар үчүн')}</legend>
  <div className="days cm-grades">{allowed.map(n=><button type="button" key={n} aria-pressed={draft.grades.includes(n)}
- onClick={()=>edit({...draft,grades:draft.grades.includes(n)?draft.grades.filter(g=>g!==n):[...draft.grades,n].sort((a,b)=>a-b)})}>{n}</button>)}</div></fieldset>
+ onClick={()=>edit({...draft,grades:draft.grades.includes(n)?draft.grades.filter(g=>g!==n):[...draft.grades,n].sort((a,b)=>a-b)})}>{n}</button>)}</div>
+ {hint&&<p className="helper" aria-live="polite">{t('В форме записи','Катталуу формасында')} · {hint.label} · {hint.placeholder}</p>}
+ </fieldset>
  {state.clubs.some(c=>c.id===draft.id&&(c.days&~15))&&<p className="warning">{t("При сохранении занятия с пятницы по воскресенье будут убраны. Проверьте выбранные дни.","Сактаганда жума, ишемби жана жекшемби күндөрү алынып салынат. Күндөрдү текшериңиз.")}</p>}
  <fieldset><legend>{t('Дни занятий','Сабак күндөрү')}</legend><div className="days">{days[lang].slice(0,4).map((d,i)=><button key={i} type="button" aria-pressed={!!(draft.days&1<<i)} onClick={()=>edit({...draft,days:draft.days^(1<<i)})}>{d}</button>)}</div></fieldset>
  <p className="helper">{t("Пн с 16:10, вт–чт с 15:20. Окончание до 18:00 включительно.","Дүйшөмбү 16:10дон, шейшемби–бейшемби 15:20дан башталат. Аяктоо 18:00гө чейин.")}</p>

@@ -22,7 +22,7 @@ function ApplyForm({club,t,groups}){
  </>
  const messages={
  group_grade_mismatch:t("Группа не подходит для этого класса.","Топ бул класска туура келбейт."),
- invalid:t("Проверь имя, фамилию и класс. Пример класса — 7A.","Атыңды, фамилияңды жана классыңды текшер. Мисалы, 7A."),
+ invalid:t("Проверь имя, фамилию и класс. Пример класса — ","Атыңды, фамилияңды жана классыңды текшер. Мисалы, ")+groups.hint.example+".",
  full:t("Свободные места закончились.","Бош орун жок."),
  duplicate:t("Заявка уже подана. Проверь раздел «Заявки» или обратись к администратору.","Өтүнмө берилген. «Өтүнмөлөр» бөлүмүн текшер же администраторго кайрыл."),
  limit:t("Слишком много заявок. Попробуй позже.","Кийинчерээк кайтала.")
@@ -41,7 +41,7 @@ function ApplyForm({club,t,groups}){
  }
  data.school_class=data.school_class.trim().replace(/^(10|11|[7-9])\s+/,"$1")
  if(!/^(?:[7-9]|10|11)[A-Za-z]$/.test(data.school_class)){
-  setError(t("Укажи класс от 7 до 11 и одну латинскую букву, например 7A или 11B.","7ден 11ге чейинки классты жана бир латын тамгасын жаз. Мисалы, 7A же 11B."))
+  setError(t("Укажи номер класса и одну латинскую букву. Например, ","Класстын номерин жана бир латын тамгасын жаз. Мисалы, ")+groups.hint.example+".")
   e.currentTarget.elements.school_class.focus()
   return
  }
@@ -79,7 +79,7 @@ function ApplyForm({club,t,groups}){
  <h3>{t("Заявка на запись","Катталууга өтүнмө")}</h3>
  <label>{t("Имя (кириллицей)","Аты (кириллица)")}<input name="given_name" required maxLength={50} autoComplete="given-name"/></label>
  <label>{t("Фамилия (кириллицей)","Фамилиясы (кириллица)")}<input name="family_name" required maxLength={50} autoComplete="family-name"/></label>
- <label>{groups.graded?t("Класс (7–9, буква A–Z)","Класс (7–9, A–Z)"):t("Класс (7–11, буква A–Z)","Класс (7–11, A–Z)")}<input name="school_class" value={groups.grade} disabled={busy} onChange={e=>{groups.setGrade(clubDB.normalizeClass(e.target.value));setError("")}} required placeholder={groups.graded?"7A, 8B, 9C":"7A, 9B, 11C"} maxLength={12}/></label>
+ <label>{groups.hint.label}<input name="school_class" value={groups.grade} disabled={busy} onChange={e=>{groups.setGrade(clubDB.normalizeClass(e.target.value));setError("")}} required placeholder={groups.hint.placeholder} maxLength={12}/></label>
  {groups.schedules(true,busy,()=>setError(""))}
 
  <p className="helper">{t("Проверим расписание и заявки на рассмотрении по имени, фамилии и классу.","Аты-жөнү жана классы боюнча жадыбалды жана каралып жаткан өтүнмөлөрдү текшеребиз.")}</p>
