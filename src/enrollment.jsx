@@ -52,7 +52,10 @@ function ApplyForm({club,t,groups}){
  setBusy(true);setError("")
  try{
  const conflict=await clubDB.enrollmentConflict(club.id,data)
- if(conflict?.id===club.id){setError(messages.duplicate);return}
+ if(conflict?.id===club.id){
+  setError(t("Ты уже записан в этот кружок.","Сен бул ийримге мурун эле катталгансың."))
+  return
+ }
  if(conflict){
   const lang=t("ru","ky")
   const title=conflict.title[lang]||conflict.title.ru

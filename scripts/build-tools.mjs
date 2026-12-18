@@ -5,7 +5,7 @@ import {buildSync,transformSync} from 'esbuild'
 
 function source(path){return read(path,'utf8')}
 function compile(src,jsxFactory='React.createElement'){
- return transformSync(src,{loader:'tsx',jsxFactory,minifyWhitespace:true,charset:'ascii'}).code
+ return transformSync(src,{loader:'tsx',jsxFactory,jsxFragment:jsxFactory.replace('createElement','Fragment'),minifyWhitespace:true,charset:'ascii'}).code
 }
 function replaceBetween(input,start,end,body){
  const a=input.indexOf(start),b=input.indexOf(end,a)
@@ -26,7 +26,10 @@ const clear=source('src/admin-tools.jsx').split('function ClearHistory(')[1]
 admin=replaceBetween(admin,'function ClearHistory(','export{Ve as default}',compile('function ClearHistory('+clear))
 
 let app=source('clubhub.js')
-const recent=source('src/enrollment.jsx').split('function RecentApplications(')[1]
+const [forms,recent]=source('src/enrollment.jsx').split('function RecentApplications(')
+const apply=compile('function q0('+forms.split('function ApplyForm(')[1],'z.default.createElement')
+ .replaceAll('Wo.use','z.use').replaceAll('gl(','Nl(').replace('rememberCode(id)','sd(id)')
+app=replaceBetween(app,'function q0(','function K0(',apply)
 const requests=compile('function K0('+recent,'z.default.createElement')
  .replaceAll('Wo.use','z.use').replaceAll('myCodes()','Vi()')
 app=replaceBetween(app,'function K0(','function ScheduleConflicts(',requests)

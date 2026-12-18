@@ -63,7 +63,10 @@ def rpc(r):
     if name == "admin":
         result = {"data": data, "revision": 1}
     if name == "roster":
-        result = []
+        result = ([dict(name="Тест", surname="Тестов", grade="7A")]
+                  if params["target"] == courses[0]["id"] else [])
+    if name == "submit":
+        result = {"error": "duplicate"}
     if name == "recent_applications":
         result = [
             dict(name="Тест", surname="Тестов", club=x["club"], status=x["status"])
@@ -108,6 +111,27 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
 
     p.goto(url)
     loc(".level-select").wait_for()
+    for language, enrolled, duplicate in [
+        ("ru", "Ты уже записан в этот кружок.", "Заявка уже подана."),
+        ("ky", "Сен бул ийримге мурун эле катталгансың.", "Өтүнмө берилген."),
+    ]:
+        loc(".language button").nth(int(language == "ky")).click()
+        loc(".course-button").first.click()
+        loc(".modal button.primary").first.click()
+        form = loc(".school-apply")
+        form.locator("[name=given_name]").fill("тЕСТов")
+        form.locator("[name=family_name]").fill("Тест")
+        form.locator("[name=school_class]").fill("7A")
+        submitted = calls.count("submit")
+        form.locator("button.primary").click()
+        form.get_by_text(enrolled, exact=True).wait_for()
+        assert calls.count("submit") == submitted
+        form.locator("[name=given_name]").fill("Другой")
+        form.locator("button.primary").click()
+        form.get_by_text(duplicate).wait_for()
+        assert calls.count("submit") == submitted + 1
+        p.keyboard.press("Escape")
+    loc(".language button").first.click()
     check_layout("catalog")
     loc(".level-select").select_option("7")
     assert loc(".course-button").count() == 1
