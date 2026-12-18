@@ -10,7 +10,7 @@ import { PasswordSetup } from "./role-panels";
 import StudentDirectory from "./student-directory";
 import { ErrorLine, type Ui } from "./ui";
 
-type Tab = "queue" | "edit" | "students";
+type Tab = "queue" | "edit" | "students" | "stats";
 
 export default function Admin({ ui }: {ui: Ui}) {
   const { state, t, mutate, busy, error } = ui;
@@ -39,8 +39,9 @@ export default function Admin({ ui }: {ui: Ui}) {
         <button aria-pressed={tab==="queue"} onClick={() => setTab("queue")}><Inbox/>{t("Заявки", "Өтүнмөлөр")} ({state.queue.length})</button>
         <button aria-pressed={tab==="edit"} onClick={() => setTab("edit")}><Settings2/>{t("Кружки", "Ийримдер")}</button>
         <button aria-pressed={tab==="students"} onClick={() => setTab("students")}><Users/>{t("Ученики", "Окуучулар")}</button>
+        <ClubViews.StatTab t={t} selected={tab==="stats"} open={()=>setTab("stats")}/>
       </div>
-      {tab === "queue" ? <ApplicationQueue ui={ui}/> : tab === "edit" ? <Courses ui={ui}/> : <StudentDirectory ui={ui}/>}
+      {tab === "stats" ? <ClubViews.Statistics ui={ui}/> : tab === "queue" ? <ApplicationQueue ui={ui}/> : tab === "edit" ? <Courses ui={ui}/> : <StudentDirectory ui={ui}/>}
     </>}
     <ErrorLine error={error} t={t}/>
     <Password ui={ui}/>

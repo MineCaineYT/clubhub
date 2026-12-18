@@ -50,7 +50,7 @@ function ClearHistory({ui:{t,busy}}){
  const React=globalThis.clubhubModules.react
  const [saving,lock]=React.useState(false),[notice,show]=React.useState("")
  async function clear(){
-  if(saving||!confirm(t("Скрыть все прежние заявки на публичной вкладке «Заявки»? Очередь и участники останутся. Новые заявки будут видны всем.","Мурунку өтүнмөлөр жалпы тизмеден жашырылсынбы? Кезек жана катышуучулар сакталат. Жаңы өтүнмөлөр баарына көрүнөт.")))return
+  if(saving||!await ClubViews.ask(t("Скрыть все прежние заявки на публичной вкладке «Заявки»? Очередь и участники останутся. Новые заявки будут видны всем.","Мурунку өтүнмөлөр жалпы тизмеден жашырылсынбы? Кезек жана катышуучулар сакталат. Жаңы өтүнмөлөр баарына көрүнөт."),t))return
   lock(true);show("")
   try{await clubDB.clearHistory();show(t("Публичная история очищена. Очередь и участники сохранены.","Жалпы тизме тазаланды. Кезек жана катышуучулар сакталды."))}
   catch(e){show(toolsError(t,e))}finally{lock(false)}

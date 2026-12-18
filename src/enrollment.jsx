@@ -72,7 +72,7 @@ function ApplyForm({club,t,groups}){
   return
  }
  if(!result.ok){setError(messages[result.error]||messages.invalid);return}
- rememberCode(id);setSent(true)
+ rememberCode(id);window.dispatchEvent(new Event("clubhub:submitted"));setSent(true)
  }catch{setError(t("Не удалось подтвердить отправку. Нажми ещё раз.","Жөнөтүү ырасталган жок. Кайра аракет кыл."))}
  finally{setBusy(false)}
  }}>
@@ -88,7 +88,8 @@ function ApplyForm({club,t,groups}){
  <button className="primary" disabled={busy||!groups.ready}>{busy?t("Проверяем расписание…","Жадыбалды текшерүүдөбүз…"):t("Отправить заявку","Өтүнмө жөнөтүү")}</button>
  </form>
 }
-function RecentApplications({ui:{t,lang,state}}){
+function RecentApplications({ui:{t,lang,state,tickets}}){
+ const [version,reload]=Wo.useState(0)
  const [rows,setRows]=Wo.useState(null)
  const [query,setQuery]=Wo.useState("")
  const [mode,setMode]=Wo.useState("loading")
@@ -113,7 +114,7 @@ function RecentApplications({ui:{t,lang,state}}){
   const timer=setInterval(refresh,15000)
   document.addEventListener("visibilitychange",refresh)
   return()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh)}
- },[])
+ },[version])
  const labels={removed:t("Запись отменена","Каттоо жокко чыгарылды"),pending:t("На рассмотрении","Каралууда"),approved:t("Одобрено","Жактырылды"),rejected:t("Отклонено","Четке кагылды")}
  const normalize=value=>value.normalize("NFC").toLowerCase().replace(/ё/g,"е")
  const terms=normalize(mode==="local"?"":query).split(/\s+/).filter(Boolean)
@@ -125,6 +126,7 @@ function RecentApplications({ui:{t,lang,state}}){
  }).filter(item=>terms.every(term=>item.search.includes(term)))
  return <section className="workspace">
   <div className="page-heading"><h1>{t("Заявки","Өтүнмөлөр")}</h1></div>
+  <ClubViews.DeviceRequests tickets={tickets} t={t} lang={lang} state={state} changed={()=>reload(v=>v+1)}/>
   {mode==="loading"&&<p role="status">{t("Загрузка…","Жүктөлүүдө…")}</p>}
   {mode==="error"&&<p role="alert">{t("Не удалось обновить заявки. Попробуем снова через несколько секунд.","Өтүнмөлөрдү жаңыртуу мүмкүн болгон жок. Бир аздан кийин кайра аракет кылабыз.")}</p>}
   {mode==="local"&&<p role="status">{t("Общий список пока недоступен. Здесь видны только заявки с этого устройства.","Жалпы тизме азырынча жеткиликсиз. Бул түзмөктөн берилген өтүнмөлөр гана көрсөтүлөт.")}</p>}

@@ -23,10 +23,10 @@ export default function StudentDirectory({ui}:{ui:DirectoryUI}){
   (a.surname+" "+a.name).localeCompare(b.surname+" "+b.name,lang))
  async function remove(student:Student,id:string,title:string){
   const who=student.surname+" "+student.name+" ("+student.grade+")"
-  if(busy||ui.busy||!window.confirm(t(
+  if(busy||ui.busy||!await ClubViews.ask(t(
    "Исключить "+who+" из кружка «"+title+"»? Остальные кружки сохранятся.",
    who+" окуучусун «"+title+"» ийриминен чыгарасызбы? Башка ийримдери сакталат."
-  )))return
+  ),t,t("Исключить","Чыгаруу")))return
   setBusy(true);setError("");setNotice("")
   try{
    const ok=await ui.removeStudent(student.id,id)
@@ -52,6 +52,7 @@ export default function StudentDirectory({ui}:{ui:DirectoryUI}){
     {groups.map(c=><option key={c.id} value={c.id}>{c.title[lang]}</option>)}
    </select>
   </label>}
+  <ClubViews.Journal ui={ui} groups={groups.filter(c=>!group||c.id===group)} students={sorted}/>
   {notice&&<p role="status">{notice}</p>}
   {error&&<p className="warning" role="alert">{error}</p>}
   {groups.filter(c=>!group||c.id===group).map(c=>{

@@ -1,0 +1,38 @@
+// Refresh the editable components in the existing static distribution.
+// The legacy application shell and its React runtime are already bundled.
+import {readFileSync as read, writeFileSync as write} from 'node:fs'
+import {buildSync,transformSync} from 'esbuild'
+
+function source(path){return read(path,'utf8')}
+function compile(src,jsxFactory='React.createElement'){
+ return transformSync(src,{loader:'tsx',jsxFactory,minifyWhitespace:true,charset:'ascii'}).code
+}
+function replaceBetween(input,start,end,body){
+ const a=input.indexOf(start),b=input.indexOf(end,a)
+ if(a<0||b<=a)throw Error('Missing bundle boundary '+start)
+ return input.slice(0,a)+body+input.slice(b)
+}
+
+let admin=source('admin.js')
+const courses=source('src/courses.tsx').replace(/^import .*$/gm,'').replace('export default function','function')
+admin=replaceBetween(admin,'function formatTime(',';return Courses})();',compile(courses))
+const directory=source('src/student-directory.tsx')
+ .replace('"use client";','')
+ .replace('import {useState} from "react";','')
+ .replace('export default function StudentDirectory','function xe')
+ .replace(' const {t,lang,state,students}=ui',' const React=globalThis.clubhubModules.react;const {useState}=React;const {t,lang,state,students}=ui')
+admin=replaceBetween(admin,'function xe(','var l=x(P());function Ve(',compile(directory))
+const clear=source('src/admin-tools.jsx').split('function ClearHistory(')[1]
+admin=replaceBetween(admin,'function ClearHistory(','export{Ve as default}',compile('function ClearHistory('+clear))
+
+let app=source('clubhub.js')
+const recent=source('src/enrollment.jsx').split('function RecentApplications(')[1]
+const requests=compile('function K0('+recent,'z.default.createElement')
+ .replaceAll('Wo.use','z.use').replaceAll('myCodes()','Vi()')
+app=replaceBetween(app,'function K0(','function ScheduleConflicts(',requests)
+app=replaceBetween(app,'function createClubViews(','const ClubViews=globalThis.ClubViews=',compile(source('src/school-views.jsx')))
+transformSync(admin)
+transformSync(app)
+buildSync({entryPoints:['src/report.mjs'],bundle:true,minify:true,format:'esm',outfile:'report.js'})
+write('admin.js',admin)
+write('clubhub.js',app)

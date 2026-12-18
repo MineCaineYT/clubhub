@@ -1,0 +1,75 @@
+/* Directory, reports and the four school days */
+.catalog .filter-row{flex-wrap:wrap}
+.catalog .filter-row>:first-child{margin-right:auto}
+.level-select{width:auto;max-width:100%;min-height:42px;padding:8px 34px 8px 14px;border:1px solid var(--edge);border-radius:11px;color:var(--text);background-color:var(--surface);font:inherit;font-size:14px;font-weight:620}
+.course-copy p{flex-wrap:nowrap;overflow-wrap:anywhere}
+.course-copy p :is(svg,i),.course-base svg{flex:none}
+.course-copy h3,.cm-family-head span{overflow-wrap:anywhere;min-width:0}
+.admin-queue-heading .search input,.section-head .search input{flex:1;width:100%;min-width:0}
+.catalog .section-head .search{width:min(100%,245px)}
+.admin-workspace .admin-tabs button:last-child{grid-column:auto}
+.admin-tabs{flex-wrap:wrap}
+.school-dialog{position:fixed;inset:0;margin:auto;width:min(440px,92vw);background:var(--surface);color:var(--text);padding:26px;border:1px solid var(--edge);border-radius:20px;box-shadow:var(--shadow)}
+.school-dialog:not([open]){display:none}
+.school-dialog::backdrop{background:#03191fc4}
+.school-dialog h3{font-size:19px;line-height:1.5;margin:0 0 22px;overflow-wrap:anywhere;white-space:pre-line}
+.school-dialog .button-row{justify-content:flex-end;gap:12px;flex-wrap:wrap}
+body:has(.school-dialog[open]){overflow:hidden}
+.device-requests{margin-bottom:18px}
+.device-requests summary{cursor:pointer;color:var(--accent);font-weight:700}
+.device-row,.report-top,.download-row,.week-tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.device-row{padding:12px 0;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.device-row span{margin-right:auto}
+.week-tools,.report-top{justify-content:space-between;margin:0 0 20px}
+.week-tools{padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--edge)}
+.week-tools .check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.week-tools input{accent-color:var(--accent);width:18px;height:18px;flex:none}
+.school-week .page-heading p{color:var(--muted);max-width:80ch;line-height:1.6}
+.metrics,.week-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.week-day{min-width:0}
+.week-day h2{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0 16px;font-size:21px}
+.week-day small{background:var(--accent-bg);color:var(--accent);font-size:14px;padding:4px 9px;border-radius:10px}
+.week-grid .lesson{display:grid;gap:8px;padding:17px;margin:0 0 14px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.lesson[data-chosen=true]{border-color:var(--accent);background:linear-gradient(120deg,var(--accent-bg),transparent 85%),var(--surface)}
+.lesson strong{color:var(--accent);font-variant-numeric:tabular-nums}
+.lesson h3{margin:0;font-size:18px;letter-spacing:-.02em}
+.lesson span,.metrics span,.stat-line small{color:var(--muted)}
+.lesson button{margin-top:6px}
+.metrics{margin-bottom:16px}
+.metrics .panel{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0}
+.metrics strong{font-size:clamp(24px,2.6vw,36px);color:var(--accent);letter-spacing:-.04em}
+.metrics span,.download-row strong{font-size:14px;overflow-wrap:anywhere}
+.stats h2{margin:0;font-size:clamp(21px,3vw,28px)}
+.stats .chips{margin-bottom:16px}
+.stat-line{display:grid;align-items:center;grid-template-columns:1.2fr 1fr 148px;gap:18px;border-top:1px solid var(--edge);padding:17px 0;overflow-wrap:anywhere}
+.stat-line small{display:block;margin-top:5px}
+.stat-line span{text-align:right;font-weight:620;font-variant-numeric:tabular-nums;font-size:15px}
+.meter{height:11px;border-radius:12px;background:var(--soft);overflow:hidden}
+.meter div{height:100%;border-radius:inherit;background:var(--accent)}
+@media(max-width:1050px){
+ .week-grid,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .top nav{gap:10px}
+ .top nav button svg{display:none}
+ .catalog .filter-row>:first-child{flex-basis:100%}
+ .stat-line{grid-template-columns:1fr auto;gap:10px}
+ .meter{grid-column:1/-1;grid-row:2}
+}
+@media(max-width:840px){
+ .top nav{justify-content:space-between;gap:4px}
+ .top nav button{font-size:clamp(11px,3.2vw,14px);padding-inline:0}
+ .admin-workspace .admin-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-tabs button{justify-content:center}
+}
+@media(max-width:620px){
+ .week-grid{grid-template-columns:1fr}
+ .catalog .section-head .search{width:100%}
+ .metrics,.download-row{gap:8px}
+ .metrics .panel{padding:12px}
+ .stat-line{grid-template-columns:1fr}
+ .stat-line span{text-align:left}
+ .week-tools .check{line-height:1.4}
+ .admin-workspace .admin-tabs button{font-size:13px;padding-inline:4px;gap:5px}
+}
+.status-update{overflow-wrap:anywhere}
+.status-update button:first-child{text-align:left}
+.status-update button:last-child{font-size:22px;min-width:32px}

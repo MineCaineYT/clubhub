@@ -162,7 +162,9 @@ const clubDB = (() => {
       if(!key||pending)throw Error('network')
       pending=true
       try {
-        const result=await rpc(fields?.teacherMode?'teaching':fields?.terms?'subject':'course',{operation,course_id,fields,image_data,expected:revision,access_key:key})
+        const result=operation==='archive_subject'
+          ? await rpc('archive_subject',{course_id,expected:revision,access_key:key})
+          : await rpc(fields?.teacherMode?'teaching':fields?.terms?'subject':'course',{operation,course_id,fields,image_data,expected:revision,access_key:key})
         if(result.error)throw Error(result.error)
         revision=result.revision
         if(initial)initial={...initial,courses:result.courses,schedule:result.schedule}
@@ -223,6 +225,7 @@ const clubDB = (() => {
     roster(target) {return rpc('roster',{target})},
     apply(params) { return rpc('submit',{...params,publish:true}) },
     recentApplications() { return rpc('recent_applications') },
+    withdraw(ticket) {return rpc('withdraw',{ticket})},
     statuses(codes) {return rpc('status',{codes})},
     async adminUpdates() {
       if(!key || pending)return null
