@@ -154,7 +154,7 @@ body:has(.school-dialog[open]){overflow:hidden}
 }
 
 /* Keep the day and start time in view when the timetable scrolls. */
-.week-table{isolation:isolate;max-width:100%;overflow:auto;max-height:75vh;border:1px solid var(--edge);border-radius:16px;background:var(--surface)}
+.week-table{isolation:isolate;max-width:100%;overflow-x:auto;border:1px solid var(--edge);border-radius:16px;background:var(--surface)}
 .week-table table{border-spacing:0;table-layout:fixed;width:100%;min-width:calc(84px + 210px * var(--columns));text-align:left}
 .week-table :is(th,td){padding:8px;border-right:1px solid var(--edge);border-bottom:1px solid var(--edge);vertical-align:top}
 .week-table tr>:last-child{border-right:0}
@@ -173,8 +173,6 @@ body:has(.school-dialog[open]){overflow:hidden}
 .week-table .lesson button{min-height:36px;width:36px;padding:0}
 .week-table .lesson-alerts,.week-table .lesson-status{grid-column:1/-1}
 .week-table .lesson-alerts .warning{margin:0;font-size:12px}
-.cm .cm-form .days label.extra-day{display:flex;align-items:center;gap:6px;padding:8px;min-height:44px;cursor:pointer}
-.cm .cm-form .extra-day input[type=checkbox]{width:17px;height:17px;min-width:17px;accent-color:var(--accent);margin:0;padding:0;cursor:pointer}
 .poster img,.course .cover{background:linear-gradient(130deg,var(--soft),var(--accent-bg))}
 @media(max-width:1150px){
  .week-picker:has(button:nth-child(6)) button{flex-direction:column;gap:4px;padding:6px 0}

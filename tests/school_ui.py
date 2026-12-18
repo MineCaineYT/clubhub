@@ -114,6 +114,11 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
             p.wait_for_timeout(120)
             diff = p.evaluate("document.documentElement.scrollWidth-innerWidth")
             assert diff == 0, (label, width, diff)
+            if label in ("timetable", "ky-six-days"):
+                table = loc(".week-table")
+                assert table.evaluate("el => el.scrollHeight === el.clientHeight"), (label, width)
+                if width < 400:
+                    assert table.evaluate("el => el.scrollWidth > el.clientWidth")
 
         p.set_viewport_size(dict(width=1440, height=940))
 
@@ -249,11 +254,13 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
     loc(".cm [role=alert]").wait_for()
     assert "delete_subject" in calls
     loc(".cm-group button").first.click()
-    assert loc(".extra-day input").count()==2
-    for box in loc(".extra-day input").all():
-        assert not box.is_checked()
-        box.check()
-        assert box.is_checked()
+    weekdays = loc(".cm-weekdays button")
+    assert weekdays.all_text_contents() == ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
+    check_layout("weekdays")
+    for button in weekdays.all()[4:]:
+        assert button.get_attribute("aria-pressed") == "false"
+        button.click()
+        assert button.get_attribute("aria-pressed") == "true"
     loc("[name=start]").fill("1659")
     assert loc("[name=start]").input_value() == "16:59"
     loc(".cm-head button").click()

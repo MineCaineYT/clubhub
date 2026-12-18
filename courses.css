@@ -71,6 +71,8 @@
   .admin-workspace .cm-actions button{padding-inline:8px;overflow-wrap:anywhere}
   .admin-workspace .cm-form .cm-actions button{flex:1 1 auto}
   .admin-workspace .cm-form .days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .admin-workspace .cm-form .cm-weekdays{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cm-weekdays button{justify-content:center}
   .admin-workspace .cm-photo .secondary{width:100%;margin-right:0;justify-content:center}
 }
 @media(max-width:360px){

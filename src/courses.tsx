@@ -339,8 +339,7 @@ export default function Courses({ui}){
  {hint&&<p className="helper" aria-live="polite">{t('В форме записи','Катталуу формасында')} · {hint.label} · {hint.placeholder}</p>}
  </fieldset>
  {state.clubs.some(c=>c.id===draft.id&&(c.days&~63))&&<p className="warning">{t("При сохранении занятия в воскресенье будут убраны. Проверьте выбранные дни.","Сактаганда жекшемби күндөрү алынып салынат. Күндөрдү текшериңиз.")}</p>}
- <fieldset><legend>{t('Дни занятий','Сабак күндөрү')}</legend><div className="days">{days[lang].slice(0,4).map((d,i)=><button key={i} type="button" aria-pressed={!!(draft.days&1<<i)} onClick={()=>edit({...draft,days:draft.days^(1<<i)})}>{d}</button>)}
- {days[lang].slice(4,6).map((d,i)=><label className="extra-day" key={d}><input type="checkbox" checked={!!(draft.days&(16<<i))} onChange={()=>edit({...draft,days:draft.days^(16<<i)})}/>{d}</label>)}
+ <fieldset><legend>{t('Дни занятий','Сабак күндөрү')}</legend><div className="days cm-weekdays">{days[lang].slice(0,6).map((d,i)=><button key={i} type="button" aria-pressed={!!(draft.days&1<<i)} onClick={()=>edit({...draft,days:draft.days^(1<<i)})}>{d}</button>)}
  </div></fieldset>
  <p className="helper">{t("Пн с 16:10, вт–сб с 15:20. Окончание до 18:00 включительно.","Дүйшөмбү 16:10дон, шейшемби–ишемби 15:20дан башталат. Аяктоо 18:00гө чейин.")}</p>
  <div className="cm-pair"><label>{t('Начало','Башталышы')}<input required name="start" type="text" inputMode="numeric" maxLength={5} pattern="1[5-8]:[0-5][0-9]" placeholder="16:10" onChange={formatTime} defaultValue={draft.start}/></label>
