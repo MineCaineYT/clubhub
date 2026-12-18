@@ -2,7 +2,7 @@
 function createClubViews(React, readCodes){
  const {useState,useEffect}=React
  const levels=[7,8,9,10,11]
- const weekdays={ru:['Понедельник','Вторник','Среда','Четверг'],ky:['Дүйшөмбү','Шейшемби','Шаршемби','Бейшемби']}
+ const weekdays={ru:['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'],ky:['Дүйшөмбү','Шейшемби','Шаршемби','Бейшемби','Жума','Ишемби']}
  const active=c=>!c.archived
  const eligible=(c,grade)=>!grade||!c.grades?.length||c.grades.includes(Number(grade))
  const clash=(a,b)=>a.id!==b.id&&(a.days&b.days)!==0&&a.start<b.end&&b.start<a.end
@@ -107,6 +107,59 @@ function createClubViews(React, readCodes){
   </div>
  }
 
+ const notifyKey='clubhub.device-notifications'
+ function alertsEnabled(){
+  try{return window.Notification?.permission==='granted'&&localStorage.getItem(notifyKey)==='on'}catch{return false}
+ }
+ async function systemAlert(text){
+  if(!alertsEnabled())return
+  const options={body:text,tag:'clubhub-decision',icon:new URL('./favicon.svg',document.baseURI).href}
+  try{
+   if('serviceWorker' in navigator){
+    const registration=await navigator.serviceWorker.register('./notifications.js')
+    if(registration.active){await registration.showNotification('ClubHub',options);return}
+   }
+   new Notification('ClubHub',options)
+  }catch{/* The in-page notice remains available. */}
+ }
+ function AlertSettings({t}){
+  const [enabled,set]=useState(alertsEnabled)
+  const [error,fail]=useState(false)
+  if(!('Notification' in window)||!window.isSecureContext)return null
+  async function toggle(){
+   try{
+    if(!enabled&&await Notification.requestPermission()!=='granted'){fail(true);return}
+    localStorage.setItem(notifyKey,enabled?'off':'on')
+    set(!enabled);fail(false)
+    if(!enabled&&'serviceWorker' in navigator)navigator.serviceWorker.register('./notifications.js').catch(()=>{})
+   }catch{fail(true)}
+  }
+  return <div className="alert-settings">
+   <button type="button" className="secondary" aria-pressed={enabled} onClick={toggle}>
+    {enabled?t('Уведомления включены','Билдирмелер күйгүзүлдү'):t('Включить уведомления','Билдирмелерди күйгүзүү')}
+   </button>
+   <small>{error?t('Разрешите уведомления и хранение данных в настройках браузера.','Браузерден билдирмелерге жана сактоого уруксат бериңиз.'):
+    t('О решении по заявке с этого устройства сообщит браузер, пока сайт открыт.','Сайт ачык турганда браузер бул түзмөктөгү өтүнмө боюнча чечимди билдирет.')}</small>
+  </div>
+ }
+ function TelegramLink({t,lang,item}){
+  const [link,setLink]=useState('')
+  const [busy,lock]=useState(false)
+  const [error,fail]=useState(false)
+  async function connect(){
+   lock(true);fail(false)
+   try{
+    const result=await clubDB.telegram(item.receipt,lang)
+    if(result.linked){setLink('linked');return}
+    if(!/^[A-Za-z0-9_]{5,32}$/.test(result.bot||'')||!/^([a-f0-9]{32})$/.test(result.code||''))throw Error()
+    setLink('https://t.me/'+result.bot+'?start='+result.code)
+   }catch{fail(true)}finally{lock(false)}
+  }
+  if(link==='linked')return <small>{t("Telegram подключён","Telegram туташтырылды")}</small>
+  if(link)return <a className="link-button" target="_blank" rel="noopener noreferrer" href={link}>{t('Открыть Telegram и нажать Start · 10 мин','Telegram ачып, Start басыңыз · 10 мүн.')}</a>
+  return <><button className="secondary" onClick={connect} disabled={busy}>{t('Решение в Telegram','Чечим Telegram аркылуу')}</button>
+   {error&&<small role="alert">{t('Бот недоступен. Повторите позже.','Бот жеткиликсиз. Кийин кайталаңыз.')}</small>}</>
+ }
  // Poll only when the browser holds receipts. Never identify the owner by public names.
  function useTickets(panel){
   const [rows,set]=useState([])
@@ -115,7 +168,7 @@ function createClubViews(React, readCodes){
   useEffect(()=>{
    let alive=true,running=false
    async function update(){
-    if(document.hidden||running||!alive)return
+    if((document.hidden&&!alertsEnabled())||running||!alive)return
     running=true
     try{
      const codes=readCodes()
@@ -151,6 +204,9 @@ function createClubViews(React, readCodes){
    }
    try{localStorage.setItem(storage,JSON.stringify(next))}catch{return}
    if(updates.length)setChanges(updates)
+   const decisions=updates.filter(r=>r.status==='approved'||r.status==='rejected')
+   if(decisions.length)systemAlert(decisions.length===1?t('Заявка','Өтүнмө')+' · '+labels(t)[decisions[0].status]:
+    t('Новых решений по заявкам','Жаңы чечимдер')+' · '+decisions.length)
   },[tickets.rows])
   if(!changes.length)return null
   const first=changes[0]
@@ -168,6 +224,13 @@ function createClubViews(React, readCodes){
   const {rows,error,refresh}=tickets
   const [notice,show]=useState('')
   const [busy,lock]=useState(false)
+  const [telegram,enableTelegram]=useState(false)
+  const pending=rows.some(r=>r.status==='pending')
+  useEffect(()=>{
+   let active=true
+   if(pending)clubDB.telegramAvailable().then(ok=>{if(active)enableTelegram(ok===true)}).catch(()=>{})
+   return ()=>{active=false}
+  },[pending])
   if(!rows.length&&!error)return null
   async function withdraw(item,description){
    if(!await ask(t('Отозвать заявку','Өтүнмөнү кайтарып аласызбы')+' «'+description+'»?',t,t('Отозвать','Кайтарып алуу')))return
@@ -191,6 +254,7 @@ function createClubViews(React, readCodes){
     const description=name+' · '+new Date(item.submitted).toLocaleString(lang,{hour12:false})
     return <div key={item.receipt} className="device-row">
      <span>{description}</span><b aria-live="polite">{labels(t)[item.status]}</b>
+     {telegram&&item.status==='pending'&&<TelegramLink item={item} lang={lang} t={t}/>}
      {item.status==='pending'&&<button className="secondary" disabled={busy} onClick={()=>withdraw(item,description)}>{t('Отозвать','Кайтарып алуу')}</button>}
     </div>
    })}
@@ -198,6 +262,7 @@ function createClubViews(React, readCodes){
  }
  function ScheduleIcon({name}){
   const paths={
+   arrow:'M6 18 18 6M7 6h11v11',
    calendar:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1',
    teacher:'M2 9l10-5 10 5-10 5L2 9ZM6 11v5q6 5 12 0v-5m4-2v6',
    pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
@@ -214,7 +279,7 @@ function createClubViews(React, readCodes){
   const [choice,pick]=useState(null)
   const [today]=useState(()=>{
    const name=new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone:'Asia/Bishkek'}).format(new Date())
-   return ['Mon','Tue','Wed','Thu'].indexOf(name)
+   return ['Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(name)
   })
   const storageKey='clubhub.week.v1'
   const [plan,setPlan]=useState(()=>{
@@ -230,17 +295,48 @@ function createClubViews(React, readCodes){
   const selected=clubs.filter(chosen)
   const collision=c=>selected.find(s=>clash(s,c))
   const visible=mine?selected:clubs.filter(c=>eligible(c,grade)&&(!fits||chosen(c)||c.free>0&&!collision(c)))
-  const short=t(['Пн','Вт','Ср','Чт'],['Дш','Шш','Шр','Бш'])
+  const short=t(['Пн','Вт','Ср','Чт','Пт','Сб'],['Дш','Шш','Шр','Бш','Жм','Иш'])
   const days=weekdays[lang].map((label,i)=>({
    label,i,mask:1<<i,lessons:visible.filter(c=>c.days&(1<<i))
-  }))
-  const dayIndex=choice??(mine?-1:days[today]?.lessons.length?today:days.findIndex(d=>d.lessons.length))
-  const shown=days.filter(d=>dayIndex===-1?d.lessons.length:d.i===dayIndex)
+  })).filter(d=>d.i<4||clubs.some(c=>c.days&d.mask))
+  const fallback=days.find(d=>d.i===today&&d.lessons.length)||days.find(d=>d.lessons.length)
+  const dayIndex=choice===-1||days.some(d=>d.i===choice)?choice:mine?-1:fallback?.i??-1
+  const shown=days.filter(d=>d.i===dayIndex)
+  const starts=[...new Set(visible.map(c=>c.start))]
   const Cover=globalThis.ClubCover
   function toggle(c){
    const next=plan.includes(c.id)?plan.filter(id=>id!==c.id):[...plan,c.id]
    setPlan(next)
    try{localStorage.setItem(storageKey,JSON.stringify(next))}catch{warn(true)}
+  }
+  function lesson(c,mask){
+      const conflict=selected.find(s=>s.days&mask&&clash(s,c))
+      const teacher=clubs.some(s=>s.days&mask&&clash(s,c)&&clubDB.sameTeacher(c.teacher,s.teacher))
+      const room=clubs.some(s=>s.days&mask&&clash(s,c)&&school.sameRoom(c.room,s.room))
+      return <article key={c.id} className="panel lesson" data-chosen={chosen(c)}>
+       {dayIndex===-1?<details>
+        <summary><time>{time(c)}</time><span>{title(c,lang)}</span></summary>
+        <div>{c.teacher} · {c.room[lang]||c.room.ru}</div>
+        <div>{t('Свободно','Бош орун')} · {c.free}</div>
+       </details>:<>
+       <div className="lesson-time"><time>{c.start}</time><span>–</span><time>{c.end}</time></div>
+       <Cover course={c} alt="" loading="lazy"/>
+       <div className="lesson-info">
+        <h3>{title(c,lang)}</h3>
+        <div className="lesson-meta">
+         <span><ScheduleIcon name="teacher"/>{c.teacher}</span>
+         <span><ScheduleIcon name="pin"/>{c.room[lang]||c.room.ru}</span>
+        </div>
+       </div>
+       <span className="lesson-seats" data-full={!c.free}>{c.free?t('Свободно','Бош орун')+' · '+c.free:t('Мест нет','Орун жок')}</span>
+       </>}
+       {status.has(c.id)?<strong className="lesson-status">{labels(t)[status.get(c.id)]}</strong>:
+        <button className="secondary" aria-label={(chosen(c)?t('Убрать из плана','Пландан чыгаруу'):t('В план','Планга'))+' · '+title(c,lang)} aria-pressed={chosen(c)} onClick={()=>toggle(c)}><ScheduleIcon name={chosen(c)?'check':'add'}/>{dayIndex!==-1&&(chosen(c)?t('Убрать из плана','Пландан чыгаруу'):t('В план','Планга'))}</button>}
+       {(teacher||room||conflict)&&<div className="lesson-alerts">
+        {(teacher||room)&&<b className="warning">{[teacher&&t('Занят преподаватель','Мугалим бош эмес'),room&&t('Занят кабинет','Кабинет бош эмес')].filter(Boolean).join(' · ')}</b>}
+        {conflict&&<b className="warning">{t('Пересечение','Дал келет')} · {title(conflict,lang)}</b>}
+       </div>}
+      </article>
   }
   return <section className="workspace school-week">
    <div className="page-heading week-tools">
@@ -255,7 +351,7 @@ function createClubViews(React, readCodes){
    </div>
    {error&&<p role="alert">{t('Статусы заявок недоступны. План может быть неполным.','Өтүнмөлөрдүн абалы белгисиз. План толук эмес болушу мүмкүн.')}</p>}
    {temporary&&<p role="status">{t('План сохранится только до закрытия страницы.','План барак жабылганга чейин гана сакталат.')}</p>}
-   <div className="week-picker" role="group" aria-label={t('День недели','Аптанын күнү')}>
+   <div className="week-picker" style={{"--day-count":days.length+1}} role="group" aria-label={t('День недели','Аптанын күнү')}>
     {days.map(({label,i,lessons})=><button key={i} aria-pressed={dayIndex===i} onClick={()=>pick(i)} aria-label={label+' · '+lessons.length}>
      <span>{label}</span><b>{short[i]}</b><small>{lessons.length}</small>
     </button>)}
@@ -269,35 +365,25 @@ function createClubViews(React, readCodes){
    </div>}
    <div className="week-grid">
     {!visible.length?<p className="panel" role="status">{mine?t('Выберите занятия во вкладке «Все группы».','«Бардык топтор» бөлүмүнөн сабактарды тандаңыз.'):t('Подходящих занятий нет.','Туура келген сабак жок.')}</p>:
+    dayIndex===-1?<div className="week-table" tabIndex={0} role="region" aria-label={t('Расписание на неделю','Апталык жадыбал')}>
+     <table style={{'--columns':days.length}}>
+      <thead><tr><th scope="col">{t('Начало','Башталышы')}</th>
+       {days.map(d=><th key={d.i} scope="col"><button onClick={()=>pick(d.i)}>{d.label} <ScheduleIcon name="arrow"/></button></th>)}
+      </tr></thead>
+      <tbody>{starts.map(start=><tr key={start}>
+       <th scope="row"><time>{start}</time></th>
+       {days.map(d=><td key={d.i}>
+        {d.lessons.filter(c=>c.start===start).map(c=>lesson(c,d.mask))}
+       </td>)}
+      </tr>)}</tbody>
+     </table>
+    </div>:
     shown.map(({label,i,mask,lessons})=><section key={i} className="week-day" aria-label={label}>
-     {dayIndex===-1&&<h2>{label}</h2>}
      {!lessons.length&&<div className="panel day-empty">
       <p role="status">{t('На этот день занятий нет.','Бул күнү сабак жок.')}</p>
       <button className="secondary" onClick={()=>pick(-1)}>{t('Показать всю неделю','Аптаны толук көрсөтүү')}</button>
      </div>}
-     {lessons.map(c=>{
-      const conflict=selected.find(s=>s.days&mask&&clash(s,c))
-      const teacher=clubs.some(s=>s.days&mask&&clash(s,c)&&clubDB.sameTeacher(c.teacher,s.teacher))
-      const room=clubs.some(s=>s.days&mask&&clash(s,c)&&school.sameRoom(c.room,s.room))
-      return <article key={c.id} className="panel lesson" data-chosen={chosen(c)}>
-       <div className="lesson-time"><time>{c.start}</time><span>–</span><time>{c.end}</time></div>
-       <Cover course={c} alt="" loading="lazy"/>
-       <div className="lesson-info">
-        <h3>{title(c,lang)}</h3>
-        <div className="lesson-meta">
-         <span><ScheduleIcon name="teacher"/>{c.teacher}</span>
-         <span><ScheduleIcon name="pin"/>{c.room[lang]||c.room.ru}</span>
-        </div>
-       </div>
-       <span className="lesson-seats" data-full={!c.free}>{c.free?t('Свободно','Бош орун')+' · '+c.free:t('Мест нет','Орун жок')}</span>
-       {status.has(c.id)?<strong className="lesson-status">{labels(t)[status.get(c.id)]}</strong>:
-        <button className="secondary" aria-pressed={chosen(c)} onClick={()=>toggle(c)}><ScheduleIcon name={chosen(c)?'check':'add'}/>{chosen(c)?t('Убрать из плана','Пландан чыгаруу'):t('В план','Планга')}</button>}
-       {(teacher||room||conflict)&&<div className="lesson-alerts">
-        {(teacher||room)&&<b className="warning">{[teacher&&t('Занят преподаватель','Мугалим бош эмес'),room&&t('Занят кабинет','Кабинет бош эмес')].filter(Boolean).join(' · ')}</b>}
-        {conflict&&<b className="warning">{t('Пересечение','Дал келет')} · {title(conflict,lang)}</b>}
-       </div>}
-      </article>
-     })}
+     {lessons.map(c=>lesson(c,mask))}
     </section>)}
    </div>
   </section>
@@ -308,5 +394,5 @@ function createClubViews(React, readCodes){
    {t('Статистика','Статистика')}
   </button>
  }
- return {StatusNotice,useTickets,Statistics,Journal,DeviceRequests,Week,Grade,ask,eligible,StatTab}
+ return {AlertSettings,StatusNotice,useTickets,Statistics,Journal,DeviceRequests,Week,Grade,ask,eligible,StatTab}
 }

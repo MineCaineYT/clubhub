@@ -112,7 +112,7 @@ const clubDB = (() => {
       return row.grade
     },
     schoolHours({days,start,end}) {
-      return Number.isInteger(days) && days>=1 && days<=15 &&
+      return Number.isInteger(days) && days>=1 && days<=63 &&
         [start,end].every(time=>/^(1[5-7]:[0-5][0-9]|18:00)$/.test(time)) &&
         start>=((days&1)?'16:10':'15:20') && start<end
     },
@@ -141,12 +141,9 @@ const clubDB = (() => {
       if(!key)throw Error('unauthorized')
       return clubCategories.register(await rpc('add_category',{access_key:key,label_ru,label_ky}))
     },
-    sameTeacher(a,b){
-      const clean=value=>(value||'').trim().replace(/\s+/g,' ').toLowerCase()
-      return !!clean(a) && clean(a)===clean(b)
-    },
+    sameTeacher(a,b){return school.sameTeacher(a,b)},
     teacherWarning(ui,operation,course,fields){
-      if(!['create','update','restore'].includes(operation))return ''
+      if(!['create','update','restore','subject'].includes(operation))return ''
       const {state,lang,t}=ui
       const proposed=fields||course
       const teacher=proposed.teacher.normalize('NFC').trim().replace(/\s+/g,' ')
@@ -154,16 +151,18 @@ const clubDB = (() => {
         return t("Введите имя преподавателя кириллицей, без цифр и латиницы.","Мугалимдин аты-жөнүн кириллица менен жазыңыз.")
       if(fields)fields.teacher=teacher
       if(operation==='update'&&course.archived)return ''
-      const other=state.clubs.find(c=>!c.archived && this.sameTeacher(c.teacher,teacher) && overlaps(c,{...proposed,id:course.id}))
-      if(!other)return ''
-      return t("Преподаватель уже ведёт кружок","Мугалим бул убакта башка ийримди өткөрөт")+" «"+(other.title[lang]||other.title.ru)+"» · "+other.start+"–"+other.end+"."
+      const conflict=school.teacherConflict(state.clubs,operation,course,fields)
+      if(!conflict)return ''
+      const {a,b,start,end}=conflict
+      return t('Конфликт преподавателя','Мугалимдин убактысы дал келет')+' · '+teacher+
+        ' · '+start+'–'+end+' · «'+a.title[lang]+'» / «'+b.title[lang]+'»'
     },
     async course(operation,course_id,fields,image_data) {
       if(!key||pending)throw Error('network')
       pending=true
       try {
-        const result=operation==='archive_subject'
-          ? await rpc('archive_subject',{course_id,expected:revision,access_key:key})
+        const result=['archive_subject','delete_subject'].includes(operation)
+          ? await rpc(operation,{course_id,expected:revision,access_key:key})
           : await rpc(fields?.teacherMode?'teaching':fields?.terms?'subject':'course',{operation,course_id,fields,image_data,expected:revision,access_key:key})
         if(result.error)throw Error(result.error)
         revision=result.revision
@@ -225,6 +224,8 @@ const clubDB = (() => {
     roster(target) {return rpc('roster',{target})},
     apply(params) { return rpc('submit',{...params,publish:true}) },
     recentApplications() { return rpc('recent_applications') },
+    telegramAvailable(){return rpc('telegram_available')},
+    telegram(ticket,locale){return rpc('telegram_link',{ticket,locale})},
     withdraw(ticket) {return rpc('withdraw',{ticket})},
     statuses(codes) {return rpc('status',{codes})},
     async adminUpdates() {

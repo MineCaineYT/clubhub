@@ -129,6 +129,7 @@ function RecentApplications({ui:{t,lang,state,tickets}}){
  }).filter(item=>terms.every(term=>item.search.includes(term)))
  return <section className="workspace">
   <div className="page-heading"><h1>{t("Заявки","Өтүнмөлөр")}</h1></div>
+  <ClubViews.AlertSettings t={t}/>
   <ClubViews.DeviceRequests tickets={tickets} t={t} lang={lang} state={state} changed={()=>reload(v=>v+1)}/>
   {mode==="loading"&&<p role="status">{t("Загрузка…","Жүктөлүүдө…")}</p>}
   {mode==="error"&&<p role="alert">{t("Не удалось обновить заявки. Попробуем снова через несколько секунд.","Өтүнмөлөрдү жаңыртуу мүмкүн болгон жок. Бир аздан кийин кайра аракет кылабыз.")}</p>}

@@ -90,12 +90,12 @@ const school = (() => {
     const keys=[roomKey(a?.ru),roomKey(a?.ky)].filter(Boolean)
     return keys.includes(roomKey(b?.ru))||keys.includes(roomKey(b?.ky))
   }
-  function roomConflict(clubs,operation,course,fields) {
+  function resourceConflict(clubs,operation,course,fields,resource,matches) {
     const active=clubs.filter(c=>!c.archived)
     let targets=[]
     if(operation==='subject') {
-      targets=active.filter(c=>family(c)===family(course)&&!c.roomOverride)
-        .map(c=>({...c,room:fields.room}))
+      targets=active.filter(c=>family(c)===family(course)&&!c[resource+'Override'])
+        .map(c=>({...c,[resource]:fields[resource]}))
     } else if(operation==='restore') targets=[course]
     else if(operation==='create'||(operation==='update'&&!course.archived)) {
       targets=[{...course,...fields,id:course.id}]
@@ -107,11 +107,36 @@ const school = (() => {
         const days=a.days&b.days
         const start=a.start>b.start?a.start:b.start
         const end=a.end<b.end?a.end:b.end
-        if(days && start<end && sameRoom(a.room,b.room))return {a,b,days,start,end}
+        if(days && start<end && matches(a[resource],b[resource]))return {a,b,days,start,end}
       }
       others.push(a)
     }
     return null
+  }
+  function roomConflict(clubs,operation,course,fields) {
+    return resourceConflict(clubs,operation,course,fields,'room',sameRoom)
+  }
+  function sameTeacher(a,b) {
+    const key=value=>(value||'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase()
+    return !!key(a)&&key(a)===key(b)
+  }
+  function teacherConflict(clubs,operation,course,fields) {
+    return resourceConflict(clubs,operation,course,fields,'teacher',sameTeacher)
+  }
+  // Half-open intervals: an end time equal to the next start is allowed.
+  function schedulePairs(courses){
+    const pairs=[]
+    const groups=courses.filter(c=>!c.archived)
+    for(let i=0;i<groups.length;i++){
+      const a=groups[i]
+      for(let j=i+1;j<groups.length;j++){
+        const b=groups[j],days=a.days&b.days
+        if(!days||a.start>=b.end||b.start>=a.end)continue
+        pairs.push({a,b,days,start:a.start>b.start?a.start:b.start,end:a.end<b.end?a.end:b.end,
+          room:sameRoom(a.room,b.room),teacher:sameTeacher(a.teacher,b.teacher),available:a.free>0&&b.free>0})
+      }
+    }
+    return pairs
   }
   function contactLabel(course,t) {
     const {phone,whatsapp}=course.teacherContact||{}
@@ -185,5 +210,5 @@ const school = (() => {
     return h('div', {className:'school-note'},
       h('strong', null, t('Примечание. ', 'Эскертүү. ')),text)
   }
-  return {gradeHint, roomKey, sameRoom, roomConflict, family, title, image, terms, periods, price, catalog, heading, summary, members, groupNumber, useGroups, notice, samplePhone}
+  return {schedulePairs,sameTeacher,teacherConflict,gradeHint, roomKey, sameRoom, roomConflict, family, title, image, terms, periods, price, catalog, heading, summary, members, groupNumber, useGroups, notice, samplePhone}
 })()

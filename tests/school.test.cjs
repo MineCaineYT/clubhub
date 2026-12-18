@@ -140,3 +140,26 @@ test('enrollment grade label and examples follow active groups only',()=>{
   assert.equal(hint('ru').range,'7–9')
   assert.equal(school.gradeHint([{}],'ru').range,'7–11')
 })
+
+test('teacher changes check all inheriting groups, including groups of one subject',()=>{
+ const a={id:'a',subjectKey:'team',days:16,start:'16:10',end:'17:00',teacher:'Иван'}
+ const b={...a,id:'b',teacher:'Саша',subjectKey:'b',start:'16:50',end:'17:50'}
+ const check=c=>school.teacherConflict([a,c],'subject',a,{teacher:'  САША  '})
+ assert.equal(check(b).start,'16:50')
+ assert.equal(check({...b,start:'17:00'}),null)
+ assert.equal(check({...b,days:32}),null)
+ assert.equal(check({...b,archived:true}),null)
+ assert.equal(check({...b,subjectKey:'team',teacherOverride:true,teacher:'Иван'}),null)
+ assert.ok(check({...b,subjectKey:'team',teacher:'Иван'}))
+ assert.equal(school.teacherConflict([a],'update',a,{...a}),null)
+ assert.ok(school.teacherConflict([a],'create',{id:null},{...a}))
+})
+
+test('conflict overview marks shared resources and ignores adjacent times and archived slots',()=>{
+ const a={id:'a',days:48,start:'16:10',end:'17:00',teacher:'Улан',room:{ru:'204'}}
+ const b={...a,id:'b',days:32,start:'16:45',end:'17:50',teacher:'УЛАН',room:{ru:'каб. 204'}}
+ const [pair]=school.schedulePairs([a,b])
+ assert.deepEqual([pair.days,pair.start,pair.end,pair.room,pair.teacher],[32,'16:45','17:00',true,true])
+ assert.equal(school.schedulePairs([a,{...b,start:'17:00'}]).length,0)
+ assert.equal(school.schedulePairs([a,{...b,archived:true}]).length,0)
+})

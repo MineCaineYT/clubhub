@@ -29,7 +29,7 @@ body:has(.school-dialog[open]){overflow:hidden}
  display:flex;justify-content:center;align-items:center;gap:8px;min-height:42px;padding:8px 16px;
  font-weight:650;font-size:14px;color:var(--muted);border-radius:11px;transition:background-color var(--fast),color var(--fast)
 }
-.week-picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:7px}
+.week-picker{display:grid;grid-template-columns:repeat(var(--day-count,5),minmax(0,1fr));gap:6px;padding:7px}
 .week-picker button{font-size:16px;min-height:52px;color:var(--text);gap:12px}
 .week-picker small{display:grid;place-items:center;min-width:26px;height:26px;padding-inline:6px;border-radius:50px;background:var(--soft);color:var(--accent);font-size:14px}
 .week-picker b{display:none}
@@ -152,3 +152,48 @@ body:has(.school-dialog[open]){overflow:hidden}
  .week-day{animation:week-reveal 180ms ease-out}
  @keyframes week-reveal{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
 }
+
+/* Keep the day and start time in view when the timetable scrolls. */
+.week-table{isolation:isolate;max-width:100%;overflow:auto;max-height:75vh;border:1px solid var(--edge);border-radius:16px;background:var(--surface)}
+.week-table table{border-spacing:0;table-layout:fixed;width:100%;min-width:calc(84px + 210px * var(--columns));text-align:left}
+.week-table :is(th,td){padding:8px;border-right:1px solid var(--edge);border-bottom:1px solid var(--edge);vertical-align:top}
+.week-table tr>:last-child{border-right:0}
+.week-table th{background:var(--soft);position:sticky}
+.week-table thead th{top:0;z-index:2;text-align:center;vertical-align:middle;font-size:14px}
+.week-table th:first-child{left:0;width:84px;text-align:center;z-index:1;font-variant-numeric:tabular-nums}
+.week-table thead th:first-child{z-index:3}
+.week-table tbody th{padding-top:21px;font-weight:700}
+.week-table th button{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:38px;font:inherit;color:var(--accent);border-radius:10px}
+.week-table th button:hover{background:var(--accent-bg)}
+.week-table .lesson{display:grid;grid-template-columns:1fr auto;gap:7px;border-radius:12px;box-shadow:none;padding:10px;align-items:start}
+.week-table .lesson+.lesson{margin-top:7px}
+.week-table .lesson summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:650}
+.week-table .lesson summary span{display:block;color:var(--text);font-size:14px;margin-top:3px}
+.week-table .lesson details div{font-size:13px;color:var(--muted);margin-top:5px}
+.week-table .lesson button{min-height:36px;width:36px;padding:0}
+.week-table .lesson-alerts,.week-table .lesson-status{grid-column:1/-1}
+.week-table .lesson-alerts .warning{margin:0;font-size:12px}
+.cm .cm-form .days label.extra-day{display:flex;align-items:center;gap:6px;padding:8px;min-height:44px;cursor:pointer}
+.cm .cm-form .extra-day input[type=checkbox]{width:17px;height:17px;min-width:17px;accent-color:var(--accent);margin:0;padding:0;cursor:pointer}
+.poster img,.course .cover{background:linear-gradient(130deg,var(--soft),var(--accent-bg))}
+@media(max-width:1150px){
+ .week-picker:has(button:nth-child(6)) button{flex-direction:column;gap:4px;padding:6px 0}
+ .week-picker:has(button:nth-child(6)) span{display:none}
+ .week-picker:has(button:nth-child(6)) b{display:inline;font-size:13px}
+}
+@media(max-width:540px){
+ .week-picker:has(button:nth-child(6)) button:last-child{grid-column:1/-1;flex-direction:row;min-height:36px}
+ .week-picker:has(button:nth-child(6)){grid-template-columns:repeat(calc(var(--day-count) - 1),minmax(0,1fr))}
+ .week-picker:has(button:nth-child(6)) button:last-child span{display:inline}
+ .week-picker:has(button:nth-child(6)) button:last-child b{display:none}
+ .week-table th:first-child{width:68px;font-size:12px;padding-inline:3px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .admin-workspace :is(.admin-content,.cm,.stats){animation:week-reveal 210ms ease-out}
+}
+.alert-settings{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;margin-bottom:18px}
+.alert-settings small{color:var(--muted);line-height:1.5;flex:1 1 240px}
+.alert-settings button[aria-pressed=true]{background:var(--primary);color:var(--onprimary)}
+.schedule-check{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+.schedule-check .warning{margin:0;padding:7px 12px}
+.schedule-check .helper{font-size:14px}

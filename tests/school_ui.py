@@ -18,6 +18,8 @@ courses = [
 schedule = {e["id"]: e["slot"] for e in entries}
 courses[0]["teacher"] = courses[1]["teacher"] = "Тест Первый"
 schedule[courses[1]["id"]]["days"] = 2
+courses[0]["room"] = dict(ru="Кабинет 204",ky="204-кабинет")
+courses[1]["room"] = dict(ru="204",ky="204")
 data = dict(
     courses=courses,
     schedule=schedule,
@@ -72,6 +74,12 @@ def rpc(r):
             dict(name="Тест", surname="Тестов", club=x["club"], status=x["status"])
             for x in rows
         ]
+    if name == "delete_subject":
+        result = {"error": "linked"}
+    if name == "telegram_available":
+        result = True
+    if name == "telegram_link":
+        result = {"bot":"club_test_bot","code":"a"*32}
     if name == "status":
         result = rows
     if name == "withdraw":
@@ -109,7 +117,20 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
 
         p.set_viewport_size(dict(width=1440, height=940))
 
+    p.add_init_script("""
+      window.notifications = [];
+      Object.defineProperty(window,'Notification',{value:class {
+       static permission='granted';
+       static async requestPermission(){return 'granted'}
+       constructor(title,options){window.notifications.push(options.body)}
+      }})
+      Object.defineProperty(navigator,'serviceWorker',{value:{
+        register:async()=>({active:true,showNotification:async(_,opts)=>window.notifications.push(opts.body)})
+      }})
+    """)
     p.goto(url)
+    assert loc(".poster.back img").get_attribute("loading")=="eager"
+    assert loc('.course-button img[src*="/tog.webp"]').first.get_attribute("loading")=="eager"
     loc(".level-select").wait_for()
     for language, enrolled, duplicate in [
         ("ru", "Ты уже записан в этот кружок.", "Заявка уже подана."),
@@ -156,7 +177,8 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
     loc(".day-empty button").click()
     assert loc(".lesson").count() == 2
     loc(".week-filters select").select_option("")
-    assert loc(".week-day").count() == 4
+    assert loc(".week-table thead button").count() == 4
+    check_layout("timetable")
     assert loc(".lesson .warning").filter(has_text="Пересечение").count()
     loc(".week-filters input").check()
     assert not loc(".lesson .warning").filter(has_text="Пересечение").count()
@@ -169,15 +191,23 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
     loc(".week-tools button").nth(1).click()
     assert loc(".lesson").count() >= 2
     loc("nav").get_by_text("Заявки").click()
+    loc(".alert-settings button").click()
     loc(".device-requests summary").click()
-    loc(".device-row button").click()
+    loc(".device-row").get_by_text("Решение в Telegram").click()
+    loc(".device-row a").wait_for()
+    assert loc(".device-row a").get_attribute("href")=="https://t.me/club_test_bot?start="+"a"*32
+    loc(".device-row").get_by_text("Отозвать").click()
     loc("dialog .secondary").click()
     assert "withdraw" not in calls
-    loc(".device-row button").click()
+    loc(".device-row").get_by_text("Отозвать").click()
     loc("dialog .primary").click()
     loc(".ch-removed").wait_for()
     loc(".status-update").wait_for()
     loc(".status-update button").last.click()
+    rows[0]["status"]="approved"
+    p.evaluate('window.dispatchEvent(new Event("clubhub:submitted"))')
+    p.wait_for_function('window.notifications.length>0')
+    assert p.evaluate('window.notifications[0]')=="Заявка · Одобрено"
     print("public OK")
     p.goto(url + "?panel=admin")
     loc(".admin-tabs").get_by_text("Статистика").click()
@@ -211,7 +241,19 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
     loc(".admin-tabs").get_by_text("Кружки").click()
     loc(".cm-family-head").first.click()
 
+    loc(".cm-group-body").get_by_text("Удалить весь кружок").click()
+    loc("dialog .secondary").click()
+    assert "delete_subject" not in calls
+    loc(".cm-group-body").get_by_text("Удалить весь кружок").click()
+    loc("dialog .primary").click()
+    loc(".cm [role=alert]").wait_for()
+    assert "delete_subject" in calls
     loc(".cm-group button").first.click()
+    assert loc(".extra-day input").count()==2
+    for box in loc(".extra-day input").all():
+        assert not box.is_checked()
+        box.check()
+        assert box.is_checked()
     loc("[name=start]").fill("1659")
     assert loc("[name=start]").input_value() == "16:59"
     loc(".cm-head button").click()
@@ -224,6 +266,9 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
         "window.logins=[]; new MutationObserver(()=>{if(document.querySelector('.credential-panel'))window.logins.push(1)}).observe(document.body,{childList:true,subtree:true})"
     )
     loc(".cm .link-button").first.click()
+    loc(".group-rolls .chips button").last.click()
+    assert loc(".group-rolls").get_by_text("Конфликт преподавателя",exact=False).count()>0
+    assert loc(".group-rolls").get_by_text("Конфликт кабинетов",exact=False).count()>0
     loc(".back-courses").click()
     loc(".cm-family-head").first.wait_for()
     assert not p.evaluate("window.logins.length")
@@ -234,5 +279,12 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
     picker.nth(3).click()
     assert loc(".week-day").get_attribute("aria-label") == "Бейшемби"
     check_layout("ky-week")
+    schedule[courses[0]["id"]]["days"] |= 48
+    p.reload()
+    picker.nth(5).wait_for()
+    assert picker.count()==7
+    picker.last.click()
+    assert loc(".week-table thead button").count()==6
+    check_layout("ky-six-days")
     assert not errors
     print("PASS")
