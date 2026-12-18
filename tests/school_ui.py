@@ -113,12 +113,31 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
     assert loc(".course-button").count() == 1
     loc("nav").get_by_text("Расписание").click()
     loc(".lesson").first.wait_for()
+    picker = loc(".week-picker button")
+    for i in range(4):
+        picker.nth(i).click()
+        assert picker.nth(i).get_attribute("aria-pressed") == "true"
+        expected = [
+            c for c in courses if schedule[c["id"]]["days"] & (1 << i)
+        ]
+        expected.sort(key=lambda c: (schedule[c["id"]]["start"], schedule[c["id"]]["end"]))
+        assert loc(".week-day").count() == 1
+        assert loc(".lesson h3").all_inner_texts() == [c["title"]["ru"] for c in expected]
+        assert int(picker.nth(i).locator("small").inner_text()) == len(expected)
     check_layout("week")
+    loc(".week-filters select").select_option("7")
+    assert loc(".lesson").count() == 1
+    picker.first.click()
+    assert loc(".lesson").count() == 0
+    loc(".day-empty button").click()
+    assert loc(".lesson").count() == 2
+    loc(".week-filters select").select_option("")
+    assert loc(".week-day").count() == 4
     assert loc(".lesson .warning").filter(has_text="Пересечение").count()
-    loc(".week-tools input").check()
+    loc(".week-filters input").check()
     assert not loc(".lesson .warning").filter(has_text="Пересечение").count()
     assert loc(".lesson .warning").filter(has_text="Занят преподаватель").count()
-    loc(".week-tools input").uncheck()
+    loc(".week-filters input").uncheck()
     loc(".lesson button").first.click()
     loc(".week-tools button").nth(1).click()
     assert loc(".lesson").count() >= 2
@@ -188,6 +207,8 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
     check_layout("ky-admin")
     loc("nav button").nth(2).click()
     loc(".week-grid").wait_for()
+    picker.nth(3).click()
+    assert loc(".week-day").get_attribute("aria-label") == "Бейшемби"
     check_layout("ky-week")
     assert not errors
     print("PASS")

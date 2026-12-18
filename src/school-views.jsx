@@ -196,10 +196,26 @@ function createClubViews(React, readCodes){
    })}
   </details>
  }
+ function ScheduleIcon({name}){
+  const paths={
+   calendar:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1',
+   teacher:'M2 9l10-5 10 5-10 5L2 9ZM6 11v5q6 5 12 0v-5m4-2v6',
+   pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+   add:'M5 12h14M12 5v14',
+   check:'m4 12 5 5L20 6',
+   bookmark:'M6 3h12v18l-6-4-6 4Z'
+  }
+  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
+ }
  function Week({ui:{t,state,lang,tickets}}){
   const [grade,change]=useState('')
   const [mine,setMine]=useState(false)
   const [fits,onlyFits]=useState(false)
+  const [choice,pick]=useState(null)
+  const [today]=useState(()=>{
+   const name=new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone:'Asia/Bishkek'}).format(new Date())
+   return ['Mon','Tue','Wed','Thu'].indexOf(name)
+  })
   const storageKey='clubhub.week.v1'
   const [plan,setPlan]=useState(()=>{
    try{const ids=JSON.parse(localStorage.getItem(storageKey));return Array.isArray(ids)?ids:[]}catch{return []}
@@ -214,47 +230,76 @@ function createClubViews(React, readCodes){
   const selected=clubs.filter(chosen)
   const collision=c=>selected.find(s=>clash(s,c))
   const visible=mine?selected:clubs.filter(c=>eligible(c,grade)&&(!fits||chosen(c)||c.free>0&&!collision(c)))
+  const short=t(['Пн','Вт','Ср','Чт'],['Дш','Шш','Шр','Бш'])
+  const days=weekdays[lang].map((label,i)=>({
+   label,i,mask:1<<i,lessons:visible.filter(c=>c.days&(1<<i))
+  }))
+  const dayIndex=choice??(mine?-1:days[today]?.lessons.length?today:days.findIndex(d=>d.lessons.length))
+  const shown=days.filter(d=>dayIndex===-1?d.lessons.length:d.i===dayIndex)
+  const Cover=globalThis.ClubCover
   function toggle(c){
    const next=plan.includes(c.id)?plan.filter(id=>id!==c.id):[...plan,c.id]
    setPlan(next)
    try{localStorage.setItem(storageKey,JSON.stringify(next))}catch{warn(true)}
   }
   return <section className="workspace school-week">
-   <div className="page-heading"><h1>{t('Расписание','Жадыбал')}</h1>
-    <p>{t('В плане видны заявки на рассмотрении, одобренные занятия и выбранные группы с этого устройства. Добавление в план не отправляет заявку.','Планда бул түзмөктөгү каралып жаткан өтүнмөлөр, кабыл алынган сабактар жана тандалган топтор көрүнөт. Планга кошуу өтүнмө жөнөтпөйт.')}</p>
+   <div className="page-heading week-tools">
+    <div><h1>{t('Расписание','Жадыбал')}</h1>
+     <p>{mine?t('Здесь собраны выбранные группы и активные заявки с этого устройства.','Бул жерде тандалган топтор жана ушул түзмөктөгү активдүү өтүнмөлөр көрсөтүлөт.'):
+      t('Добавляйте занятия в план без отправки заявки.','Сабактарды өтүнмө жөнөтпөстөн планга кошуңуз.')}</p>
+    </div>
+    <div className="week-modes">
+     <button aria-pressed={!mine} onClick={()=>setMine(false)}>{t('Все группы','Бардык топтор')}</button>
+     <button aria-pressed={mine} onClick={()=>setMine(true)}><ScheduleIcon name="bookmark"/>{t('Мой план','Менин планым')} · {selected.length}</button>
+    </div>
    </div>
    {error&&<p role="alert">{t('Статусы заявок недоступны. План может быть неполным.','Өтүнмөлөрдүн абалы белгисиз. План толук эмес болушу мүмкүн.')}</p>}
    {temporary&&<p role="status">{t('План сохранится только до закрытия страницы.','План барак жабылганга чейин гана сакталат.')}</p>}
-   <div className="week-tools">
-    <div className="chips"><button aria-pressed={!mine} onClick={()=>setMine(false)}>{t('Все группы','Бардык топтор')}</button>
-     <button aria-pressed={mine} onClick={()=>setMine(true)}>{t('Мой план','Менин планым')} · {selected.length}</button></div>
-    {!mine&&<><Grade t={t} value={grade} change={change}/>
-     <label className="check"><input type="checkbox" checked={fits} onChange={e=>onlyFits(e.target.checked)}/>{t('Есть места и нет пересечений с планом','Бош орун бар жана планга туура келет')}</label></>}
+   <div className="week-picker" role="group" aria-label={t('День недели','Аптанын күнү')}>
+    {days.map(({label,i,lessons})=><button key={i} aria-pressed={dayIndex===i} onClick={()=>pick(i)} aria-label={label+' · '+lessons.length}>
+     <span>{label}</span><b>{short[i]}</b><small>{lessons.length}</small>
+    </button>)}
+    <button aria-pressed={dayIndex===-1} onClick={()=>pick(-1)} aria-label={t('Вся неделя','Апта бою')}>
+     <ScheduleIcon name="calendar"/><span>{t('Вся неделя','Апта бою')}</span><b>{t('Все','Баары')}</b>
+    </button>
    </div>
-   {!visible.length?<p className="panel">{mine?t('Выберите занятия во вкладке «Все группы».','«Бардык топтор» бөлүмүнөн сабактарды тандаңыз.'):t('Подходящих занятий нет.','Туура келген сабак жок.')}</p>:
-   <div className="week-grid">{weekdays[lang].map((label,i)=>{
-    const day=1<<i
-    const lessons=visible.filter(c=>c.days&day)
-    return <section key={i} className="week-day">
-     <h2>{label}<small>{lessons.length}</small></h2>
-     {!lessons.length&&<p>{t('Нет занятий','Сабак жок')}</p>}
+   {!mine&&<div className="week-filters">
+    <Grade t={t} value={grade} change={change}/>
+    <label className="check"><input type="checkbox" checked={fits} onChange={e=>onlyFits(e.target.checked)}/>{t('Есть места и нет пересечений с планом','Бош орун бар жана планга туура келет')}</label>
+   </div>}
+   <div className="week-grid">
+    {!visible.length?<p className="panel" role="status">{mine?t('Выберите занятия во вкладке «Все группы».','«Бардык топтор» бөлүмүнөн сабактарды тандаңыз.'):t('Подходящих занятий нет.','Туура келген сабак жок.')}</p>:
+    shown.map(({label,i,mask,lessons})=><section key={i} className="week-day" aria-label={label}>
+     {dayIndex===-1&&<h2>{label}</h2>}
+     {!lessons.length&&<div className="panel day-empty">
+      <p role="status">{t('На этот день занятий нет.','Бул күнү сабак жок.')}</p>
+      <button className="secondary" onClick={()=>pick(-1)}>{t('Показать всю неделю','Аптаны толук көрсөтүү')}</button>
+     </div>}
      {lessons.map(c=>{
-      const conflict=selected.find(s=>s.days&day&&clash(s,c))
-      const teacher=clubs.some(s=>s.days&day&&clash(s,c)&&clubDB.sameTeacher(c.teacher,s.teacher))
-      const room=clubs.some(s=>s.days&day&&clash(s,c)&&school.sameRoom(c.room,s.room))
+      const conflict=selected.find(s=>s.days&mask&&clash(s,c))
+      const teacher=clubs.some(s=>s.days&mask&&clash(s,c)&&clubDB.sameTeacher(c.teacher,s.teacher))
+      const room=clubs.some(s=>s.days&mask&&clash(s,c)&&school.sameRoom(c.room,s.room))
       return <article key={c.id} className="panel lesson" data-chosen={chosen(c)}>
-       <strong>{time(c)}</strong>
-       <h3>{title(c,lang)}</h3>
-       <span>{c.teacher}</span>
-       <span>{c.room[lang]||c.room.ru} · {t('Свободно','Бош орун')} {c.free}</span>
-       {(teacher||room)&&<b className="warning">{[teacher&&t('Занят преподаватель','Мугалим бош эмес'),room&&t('Занят кабинет','Кабинет бош эмес')].filter(Boolean).join(' · ')}</b>}
-       {conflict&&<b className="warning">{t('Пересечение','Дал келет')} · {title(conflict,lang)}</b>}
-       {status.has(c.id)?<strong>{labels(t)[status.get(c.id)]}</strong>:
-        <button className="secondary" aria-pressed={chosen(c)} onClick={()=>toggle(c)}>{chosen(c)?t('Убрать из плана','Пландан чыгаруу'):t('+ В план','+ Планга')}</button>}
+       <div className="lesson-time"><time>{c.start}</time><span>–</span><time>{c.end}</time></div>
+       <Cover course={c} alt="" loading="lazy"/>
+       <div className="lesson-info">
+        <h3>{title(c,lang)}</h3>
+        <div className="lesson-meta">
+         <span><ScheduleIcon name="teacher"/>{c.teacher}</span>
+         <span><ScheduleIcon name="pin"/>{c.room[lang]||c.room.ru}</span>
+        </div>
+       </div>
+       <span className="lesson-seats" data-full={!c.free}>{c.free?t('Свободно','Бош орун')+' · '+c.free:t('Мест нет','Орун жок')}</span>
+       {status.has(c.id)?<strong className="lesson-status">{labels(t)[status.get(c.id)]}</strong>:
+        <button className="secondary" aria-pressed={chosen(c)} onClick={()=>toggle(c)}><ScheduleIcon name={chosen(c)?'check':'add'}/>{chosen(c)?t('Убрать из плана','Пландан чыгаруу'):t('В план','Планга')}</button>}
+       {(teacher||room||conflict)&&<div className="lesson-alerts">
+        {(teacher||room)&&<b className="warning">{[teacher&&t('Занят преподаватель','Мугалим бош эмес'),room&&t('Занят кабинет','Кабинет бош эмес')].filter(Boolean).join(' · ')}</b>}
+        {conflict&&<b className="warning">{t('Пересечение','Дал келет')} · {title(conflict,lang)}</b>}
+       </div>}
       </article>
      })}
-    </section>
-   })}</div>}
+    </section>)}
+   </div>
   </section>
  }
  function StatTab({selected,open,t}){
