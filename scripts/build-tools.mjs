@@ -38,6 +38,8 @@ app=replaceBetween(app,'function ScheduleConflicts(','function FamilyDirectory('
 app=replaceBetween(app,'function createClubViews(','const ClubViews=globalThis.ClubViews=',compile(source('src/school-views.jsx')))
 transformSync(admin)
 transformSync(app)
-buildSync({entryPoints:['src/report.mjs'],bundle:true,minify:true,format:'esm',outfile:'report.js'})
+// Bundle the writers with the admin panel so a download needs no network request.
+const writers=buildSync({entryPoints:['src/report.mjs'],bundle:true,minify:true,format:'iife',globalName:'ClubHubReport',write:false}).outputFiles[0].text
+admin=admin.split('\n/* admin export writers */')[0]+'\n/* admin export writers */\n'+writers+'globalThis.ClubHubReport=ClubHubReport;\n'
 write('admin.js',admin)
 write('clubhub.js',app)

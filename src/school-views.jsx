@@ -41,23 +41,34 @@ function createClubViews(React, readCodes){
  }
  function Download({t,rows,file}){
   const [error,fail]=useState(false)
-  const [busy,lock]=useState(false)
-  async function save(kind){
-   lock(true);fail(false)
+  const [download,setDownload]=useState(null)
+  useEffect(()=>{
+   if(!download)return
+   const timer=setTimeout(()=>setDownload(null),60000)
+   return ()=>{clearTimeout(timer);URL.revokeObjectURL(download.href)}
+  },[download])
+  function save(kind){
+   fail(false)
    try{
-    const lib=await import('./report.js?v=1')
+    const lib=globalThis.ClubHubReport
     const excel=kind==='xlsx'
     const blob=new Blob([excel?lib.workbook(rows):lib.csv(rows)],{type:excel?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'text/csv;charset=utf-8'})
+    const href=URL.createObjectURL(blob)
+    const name='ClubHub-'+file+'-'+new Date().toISOString().slice(0,10)+'.'+kind
+    setDownload({href,name,rows})
     const link=document.createElement('a')
-    link.href=URL.createObjectURL(blob)
-    link.download='ClubHub-'+file+'-'+new Date().toISOString().slice(0,10)+'.'+kind
-    link.click()
-    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
-   }catch{fail(true)}finally{lock(false)}
+    link.href=href
+    link.download=name
+    link.hidden=true
+    document.body.appendChild(link)
+    try{link.click()}finally{link.remove()}
+   }catch{fail(true)}
   }
   return <div className="download-row">
    <strong>{t('Скачать','Жүктөп алуу')}</strong>
-   {['xlsx','csv'].map(kind=><button type="button" className="secondary" key={kind} disabled={busy||rows.length<2} onClick={()=>save(kind)}>{kind==='xlsx'?'Excel':'CSV'}</button>)}
+   {['xlsx','csv'].map(kind=><button type="button" className="secondary" key={kind} onClick={()=>save(kind)}>{kind==='xlsx'?'Excel':'CSV'}</button>)}
+   {rows.length<2&&<small>{t('Нет данных. Скачается таблица с заголовками.','Маалымат жок. Аталыштары бар бош таблица жүктөлөт.')}</small>}
+   {download?.rows===rows&&<a className="link-button" download={download.name} href={download.href}>{t('Скачать ещё раз','Кайра жүктөө')} · {download.name.split('.').pop().toUpperCase()}</a>}
    {error&&<span role="alert">{t('Не удалось скачать. Повторите попытку.','Жүктөлгөн жок. Кайталаңыз.')}</span>}
   </div>
  }

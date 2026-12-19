@@ -214,6 +214,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
     p.wait_for_function('window.notifications.length>0')
     assert p.evaluate('window.notifications[0]')=="Заявка · Одобрено"
     print("public OK")
+    p.route("**/report.js*", lambda route: route.abort())
     p.goto(url + "?panel=admin")
     loc(".admin-tabs").get_by_text("Статистика").click()
     assert loc(".metrics strong").first.inner_text() == "1"
@@ -240,6 +241,19 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
     with p.expect_download() as event:
         loc(".download-row button").last.click()
     assert len(event.value.path().read_text(encoding="utf-8-sig").splitlines()) == 2
+    # Empty groups still provide a printable template without leaking other groups.
+    loc(".group-rolls select").first.select_option(index=3)
+    for button in loc(".download-row button").all():
+        with p.expect_download() as event:
+            button.click()
+        result = event.value
+        path = Path(temp) / result.suggested_filename
+        result.save_as(path)
+        if path.suffix == ".xlsx":
+            assert load_workbook(path).active.max_row == 1
+        else:
+            assert len(path.read_text(encoding="utf-8-sig").splitlines()) == 1
+    loc(".group-rolls select").first.select_option(index=1)
     loc(".group-rolls li button").first.click()
     p.keyboard.press("Escape")
     assert "remove_student" not in calls
